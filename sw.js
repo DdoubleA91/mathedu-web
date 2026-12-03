@@ -5,15 +5,19 @@
 //   di sekolah dengan sinyal lemah dan dapat dipakai untuk Ujian Semi-offline.
 // Hanya berkas statis (halaman, skrip, gaya, font, gambar) yang disimpan; panggilan data (Firebase, Apps Script) tidak.
 
-const CACHE_NAME = 'mathedu-cache-v2';
-const PRECACHE = ['./', './index.html', './semi.js', './manifest.json'];
+const CACHE_NAME = 'mathedu-cache-v3';
+// KaTeX (gaya, skrip, dan semua font) ikut disimpan saat pemasangan agar rumus tetap tampil saat offline
+const KATEX = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
+const PRECACHE = ['./', './index.html', './semi.js', './manifest.json',
+  KATEX + 'katex.min.css', KATEX + 'katex.min.js', KATEX + 'contrib/auto-render.min.js'].concat(
+  ["AMS-Regular", "Caligraphic-Bold", "Caligraphic-Regular", "Fraktur-Bold", "Fraktur-Regular", "Main-Bold", "Main-BoldItalic", "Main-Italic", "Main-Regular", "Math-BoldItalic", "Math-Italic", "SansSerif-Bold", "SansSerif-Italic", "SansSerif-Regular", "Script-Regular", "Size1-Regular", "Size2-Regular", "Size3-Regular", "Size4-Regular", "Typewriter-Regular"].map((f) => KATEX + 'fonts/KaTeX_' + f + '.woff2'));
 const TUNGGU_JARINGAN_MS = 4000;
 const STATIS = ['document', 'script', 'style', 'font', 'image', 'manifest'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE_NAME).then((cache) =>
-    Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => {})))   // gagal satu berkas tidak membatalkan pemasangan
+    Promise.all(PRECACHE.map((u) => cache.add(new Request(u, { mode: u.startsWith('http') ? 'cors' : 'same-origin' })).catch(() => {})))   // gagal satu berkas tidak membatalkan pemasangan
   ));
 });
 

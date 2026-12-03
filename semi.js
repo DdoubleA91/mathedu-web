@@ -114,6 +114,26 @@
         return await res.json();
     };
 
+    // pengiriman jawaban: jeda acak 0-3 dtk agar siswa tidak mengirim bersamaan saat bel, lalu coba ulang bertahap (3x)
+    const tidur = ms => new Promise(r => setTimeout(r, ms));
+    async function postAntre(body, jitterMs) {
+        await tidur(Math.random() * (jitterMs == null ? 3000 : jitterMs));
+        let galat;
+        for (let i = 0; i < 3; i++) {
+            try {
+                const j = await post(body);
+                if (j && !j.ok && !j.permanen && /sibuk/i.test(j.pesan || '') && i < 2) { await tidur(2000 * Math.pow(2, i) + Math.random() * 1000); continue; }
+                return j;
+            } catch (e) { galat = e; if (i < 2) await tidur(2000 * Math.pow(2, i) + Math.random() * 1000); }
+        }
+        throw galat || new Error('Gagal mengirim');
+    }
+    // berkas jawaban darurat: MEBAK1.<base64 JSON>.<checksum> — diserahkan ke guru bila internet tidak ada sama sekali
+    function u8ToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+    function kodeDarurat(p, st) {
+        const isi = u8ToB64(enc.encode(JSON.stringify(Object.assign(susunKirim(p, st), { nama: p.nama, kelas: p.kelas, judul: p.judul, dibuatMs: Date.now() }))));
+        return 'MEBAK1.' + isi + '.' + hashStr(isi).toString(16);
+    }
     // ---------------------------------------------------------------- operasi data (tanpa DOM, bisa diuji)
     async function panaskanOffline() {
         try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* abaikan */ }
@@ -185,7 +205,7 @@
         const p = await store.get('paket', sesiId), st = await store.get('state', sesiId);
         if (!p || !st || !st.selesai || st.terkirim) return { ok: !!(st && st.terkirim) };
         let j;
-        try { j = await post(susunKirim(p, st)); }
+        try { j = await postAntre(susunKirim(p, st)); }
         catch (e) { st.kirimPesan = 'Belum ada koneksi ke server. Jawaban aman di perangkat; coba lagi saat ada jaringan.'; await store.put('state', st); return { ok: false, jaringan: true }; }
         if (j && j.ok) { st.terkirim = true; st.hasil = { skor: j.skor, maks: j.maks, benar: j.benar, jumlah: j.jumlah }; st.kirimPesan = ''; st.kirimPermanen = false; }
         else { st.kirimPesan = (j && j.pesan) || 'Gagal mengirim.'; st.kirimPermanen = !!(j && j.permanen); }
@@ -201,7 +221,7 @@
         try { post({ action: 'semiLapor', nisn: p.nisn, sesiId: p.sesiId, tipe: tipe, mulaiMs: st.mulaiMs, pelanggaran: st.pelanggaran }).catch(() => {}); } catch (e) { /* abaikan */ }
     }
 
-    Semi._t = { normToken, cobaToken, bukaAmplop, bukaDenganToken, hitungPakai, sisaDetik, rngSeed, acak, susunTampilan, sudahDijawab, unduh, verifikasiMulai, bukaKunciDenganToken, susunKirim, kirim, kirimTertunda, segarkanManifest,
+    Semi._t = { postAntre, kodeDarurat, normToken, cobaToken, bukaAmplop, bukaDenganToken, hitungPakai, sisaDetik, rngSeed, acak, susunTampilan, sudahDijawab, unduh, verifikasiMulai, bukaKunciDenganToken, susunKirim, kirim, kirimTertunda, segarkanManifest,
         setStore: s => { store = s; }, setPost: f => { post = f; }, getStore: () => store };
     if (typeof document === 'undefined') return;   // di luar peramban (uji): berhenti di sini
 
@@ -311,7 +331,18 @@
             '<button onclick="Semi.aksiMulai(\'' + sesiId + '\')" class="semi-btn bg-indigo-600 text-white w-full py-3">Mulai Ujian</button></div></div>';
         setTimeout(() => { const i = $('semi-token'); if (i) i.focus(); }, 50);
     };
-    function layarPenuh() { try { const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { const r = f.call(e); if (r && r.catch) r.catch(() => {}); } } catch (e) { /* abaikan */ } }
+    // bunyi peringatan (Web Audio, tanpa berkas & tanpa internet) agar pengawas mendengar saat siswa keluar dari ujian
+    let _audio = null;
+    function siapkanAudio() { try { const A = g.AudioContext || g.webkitAudioContext; if (!A) return; if (!_audio) _audio = new A(); if (_audio.state === 'suspended') _audio.resume(); } catch (e) { /* abaikan */ } }
+    function bunyiPeringatan() {
+        try {
+            siapkanAudio(); if (!_audio) return;
+            const t0 = _audio.currentTime;
+            [0, 0.35, 0.7].forEach(dt => { const o = _audio.createOscillator(), gn = _audio.createGain(); o.type = 'square'; o.frequency.value = 880; gn.gain.setValueAtTime(0.25, t0 + dt); gn.gain.exponentialRampToValueAtTime(0.001, t0 + dt + 0.25); o.connect(gn); gn.connect(_audio.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.26); });
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        } catch (e) { /* abaikan */ }
+    }
+    function layarPenuh() { siapkanAudio(); try { const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { const r = f.call(e); if (r && r.catch) r.catch(() => {}); } } catch (e) { /* abaikan */ } }
     Semi.aksiMulai = async function (sesiId) {
         const err = $('semi-token-err'); err.classList.add('hidden');
         if (!$('semi-setuju').checked) { err.innerText = 'Centang pernyataan persetujuan aturan ujian terlebih dahulu.'; err.classList.remove('hidden'); return; }
@@ -434,10 +465,24 @@
             '<div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center text-3xl ' + (st.terkirim ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600') + '">' + (st.terkirim ? '&#10003;' : '&#8987;') + '</div>' +
             '<h2 class="text-xl font-bold text-slate-800">Ujian Selesai</h2><p class="text-sm text-slate-600">' + esc(p.judul) + '</p>' +
             (st.terkirim ? '<p class="text-sm text-emerald-700 font-semibold">Jawaban sudah terkirim ke server.</p><div class="bg-slate-50 border rounded-xl p-4"><p class="text-xs text-slate-500 uppercase font-semibold">Nilai Anda</p><p class="text-5xl font-extrabold text-indigo-600">' + String(nilai).replace('.', ',') + '</p></div>'
-                : '<p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">Jawaban Anda <b>aman tersimpan di perangkat ini</b> tetapi belum terkirim. Sambungkan ke internet; pengiriman dicoba otomatis. Jangan hapus data aplikasi sebelum terkirim.</p>' + (st.kirimPesan ? '<p class="text-xs ' + (st.kirimPermanen ? 'text-red-600' : 'text-amber-700') + '">' + esc(st.kirimPesan) + '</p>' : '') + '<button onclick="Semi.aksiKirim(\'' + p.sesiId + '\')" class="semi-btn bg-indigo-600 text-white w-full py-3">Kirim jawaban sekarang</button>') +
+                : '<p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">Jawaban Anda <b>aman tersimpan di perangkat ini</b> tetapi belum terkirim. Sambungkan ke internet; pengiriman dicoba otomatis. Jangan hapus data aplikasi sebelum terkirim.</p>' + (st.kirimPesan ? '<p class="text-xs ' + (st.kirimPermanen ? 'text-red-600' : 'text-amber-700') + '">' + esc(st.kirimPesan) + '</p>' : '') + '<button onclick="Semi.aksiKirim(\'' + p.sesiId + '\')" class="semi-btn bg-indigo-600 text-white w-full py-3">Kirim jawaban sekarang</button>' +
+                '<div class="border-t pt-3 space-y-2 text-left"><p class="text-xs text-slate-500"><b>Tidak ada internet sama sekali?</b> Simpan berkas jawaban lalu serahkan ke guru (kirim lewat Bluetooth, WhatsApp, atau flashdisk). Guru mengunggahnya di panel ujian.</p>' +
+                '<div class="grid grid-cols-2 gap-2"><button onclick="Semi.aksiEkspor(\'' + p.sesiId + '\')" class="semi-btn bg-white border border-slate-300 text-slate-700">Simpan berkas (.mebak)</button><button onclick="Semi.aksiSalinKode(\'' + p.sesiId + '\')" class="semi-btn bg-white border border-slate-300 text-slate-700">Salin kode jawaban</button></div></div>') +
             '<p class="text-xs text-slate-400">Waktu pengerjaan: ' + fmtDur(st.pakaiMs / 1000) + ' &middot; Pelanggaran: ' + st.pelanggaran + '</p>' +
             '<button onclick="Semi.buka()" class="semi-btn bg-white border border-slate-300 text-slate-700 w-full">Kembali ke menu semi-offline</button></div></div>';
     }
+    Semi.aksiEkspor = async function (sesiId) {
+        const p = await store.get('paket', sesiId), st = await store.get('state', sesiId); if (!p || !st || !st.selesai) return;
+        const blob = new Blob([kodeDarurat(p, st)], { type: 'text/plain' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = 'jawaban_' + String(p.nisn) + '_' + String(p.examId).slice(-6) + '.mebak'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+        cfg.toast('Berkas jawaban disimpan di folder Unduhan. Serahkan ke guru.');
+    };
+    Semi.aksiSalinKode = async function (sesiId) {
+        const p = await store.get('paket', sesiId), st = await store.get('state', sesiId); if (!p || !st || !st.selesai) return;
+        const kode = kodeDarurat(p, st);
+        try { await navigator.clipboard.writeText(kode); cfg.toast('Kode jawaban disalin. Tempel di pesan WhatsApp ke guru.'); }
+        catch (e) { try { prompt('Salin kode jawaban ini secara manual:', kode); } catch (x) { Semi.aksiEkspor(sesiId); } }
+    };
     // pengiriman ulang berkala selama halaman hasil terbuka
     setInterval(() => { if (R.mode === 'hasil' && R.st && R.st.selesai && !R.st.terkirim && !R.st.kirimPermanen && navigator.onLine !== false) kirim(R.st.sesiId).then(() => { if (R.mode === 'hasil') hasilRender(); }); }, 30000);
 
@@ -459,7 +504,10 @@
         pasang(document, 'pointerdown', () => { if (R.kejadian && normal()) akhiriKejadian(); }, true);
         const blok = e => { if (ketat()) e.preventDefault(); };
         ['contextmenu', 'copy', 'paste', 'cut'].forEach(ev => pasang(document, ev, blok));
-        pasang(document, 'keydown', e => { if (!ketat()) return; if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && 'IiJjCc'.includes(e.key)) || (e.ctrlKey && 'uUcCvVsSaA'.includes(e.key))) e.preventDefault(); });
+        pasang(document, 'keydown', e => { if (!ketat()) return; if (e.key === 'F12' || e.key === 'F5' || e.key === 'Meta' || e.key === 'OS' || e.key === 'ContextMenu' || e.altKey || (e.ctrlKey && e.shiftKey && 'IiJjCcSs'.includes(e.key)) || (e.ctrlKey && 'uUcCvVsSaApPrR'.includes(e.key)) || (e.metaKey && 'cCvVsSpP'.includes(e.key))) e.preventDefault(); });
+        const cetakLayar = e => { if (!ketat() || e.key !== 'PrintScreen') return; e.preventDefault(); try { navigator.clipboard && navigator.clipboard.writeText(''); } catch (x) { /* abaikan */ } R.st.log.push({ t: Date.now(), jenis: 'tangkap_layar', detail: 'Menekan tombol PrintScreen (dicatat, tidak dihitung)' }); simpan(); bunyiPeringatan(); };
+        pasang(document, 'keydown', cetakLayar); pasang(document, 'keyup', cetakLayar);
+        pasang(g, 'beforeprint', () => { if (ketat()) { R.st.log.push({ t: Date.now(), jenis: 'cetak', detail: 'Mencoba mencetak halaman ujian' }); simpan(); } });
     }
     async function mintaWake() { try { if ('wakeLock' in navigator && !R.wake && R.st && !R.st.selesai) R.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* abaikan */ } }
     function pasangWatermark() {
@@ -473,7 +521,7 @@
         if (!ketat()) return;
         const now = Date.now();
         if (R.kejadian && now - R.kejadian.mulai < 120000) { R.st.log.push({ t: now, jenis, detail: detail + ' (digabung dengan kejadian sebelumnya, tidak dihitung)' }); simpan(); return; }
-        R.st.pelanggaran++;
+        R.st.pelanggaran++; bunyiPeringatan();
         R.kejadian = { mulai: now, idx: R.st.log.length };
         R.st.log.push({ t: now, jenis, detail, id: 'e' + R.st.pelanggaran + '_' + now.toString(36) });
         const menit = pm().kunciMenit || 0;
