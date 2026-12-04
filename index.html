@@ -1534,6 +1534,7 @@
                     } else {
                         this.state.courses = [];
                     }
+                    this._srv.courses = JSON.stringify(this.state.courses);
                     this.renderCourses();
                     this.state.initialCoursesLoaded = true;
                     this.checkInitialLoadComplete();
@@ -1546,6 +1547,7 @@
                     } else {
                         this.state.quizzes = [];
                     }
+                    this._srv.quizzes = JSON.stringify(this.state.quizzes);
                     this.renderQuizzes();
                     this.state.initialQuizzesLoaded = true;
                     this.checkInitialLoadComplete();
@@ -1563,6 +1565,7 @@
                     } else {
                         this.state.users = [];
                     }
+                    this._srv.users = JSON.stringify(this.state.users);
                     
                     if (!this.state.sessionChecked) {
                         this.checkSession();
@@ -1578,9 +1581,7 @@
                     this.checkInitialLoadComplete();
                 });
 
-                database.ref('progress').on('value', (snapshot) => {
-                    this.state.progress = snapshot.val() || {};
-                }, () => {});
+                // Progres TIDAK lagi didengarkan dari root: lihat watchProgress() (dipanggil di setRole).
 
                 database.ref('.info/serverTimeOffset').on('value', (snapshot) => {
                     this.state.serverOffset = snapshot.val() || 0;
@@ -1642,7 +1643,7 @@
             },
 
             saveQuizzesToStorage() {
-                database.ref('quizzes').set(this.state.quizzes).catch((error) => {
+                this.patchList('quizzes', this.state.quizzes).catch((error) => {
                     console.error('Gagal menyimpan node "quizzes" ke Firebase:', error);
                     this.showToast('GAGAL menyimpan Kuis ke Cloud! (kemungkinan Firebase Rules belum mengizinkan node "quizzes"). Perubahan ini TIDAK tersimpan - hubungi admin sistem.', true);
                 });
@@ -1675,7 +1676,7 @@
             },
 
             saveCoursesToStorage() {
-                database.ref('courses').set(this.state.courses);
+                this.patchList('courses', this.state.courses).catch(() => this.showToast('Gagal menyimpan modul ke Cloud. Muat ulang halaman lalu coba lagi.', true));
             },
 
             // 🗂️ Mencatat file rangkuman/tugas siswa ke dalam data modul, supaya guru
@@ -1717,7 +1718,38 @@
             },
 
             saveUsersToStorage() {
-                database.ref('users').set(this.state.users);
+                this.patchList('users', this.state.users).catch(() => this.showToast('Gagal menyimpan data siswa ke Cloud. Muat ulang halaman lalu coba lagi.', true));
+            },
+
+            // Fase 1: hanya tulis item yang berubah (multi-path update), bukan set() seluruh array.
+            // Perubahan guru/tab lain pada item yang tidak kita sentuh tetap aman.
+            _srv: {},
+            patchList(node, list) {
+                const old = JSON.parse(this._srv[node] || '[]'), clean = JSON.parse(JSON.stringify(list || []));
+                const patch = {};
+                const n = Math.max(old.length, clean.length);
+                for (let i = 0; i < n; i++) {
+                    if (i >= clean.length) patch[i] = null;
+                    else if (JSON.stringify(old[i]) !== JSON.stringify(clean[i])) patch[i] = clean[i];
+                }
+                if (!Object.keys(patch).length) return Promise.resolve();
+                this._srv[node] = JSON.stringify(clean);
+                return database.ref(node).update(patch);
+            },
+
+            // Siswa hanya mendengarkan progres miliknya; guru mendengarkan semua.
+            watchProgress() {
+                if (this._progRef) { this._progRef.off(); this._progRef = null; }
+                const role = this.state.role, u = this.state.currentUser;
+                this.state.progress = {};
+                if (role === 'admin') {
+                    this._progRef = database.ref('progress');
+                    this._progRef.on('value', s => { this.state.progress = s.val() || {}; }, () => {});
+                } else if (role === 'student' && u && u.nisn) {
+                    const n = u.nisn;
+                    this._progRef = database.ref('progress/' + n);
+                    this._progRef.on('value', s => { this.state.progress = { [n]: s.val() || {} }; }, () => {});
+                }
             },
 
             // 🔒 Hash password dengan SHA-256 (Web Crypto API bawaan browser, tanpa library tambahan).
@@ -1821,6 +1853,7 @@
             setRole(role, userData) {
                 this.state.role = role;
                 this.state.currentUser = userData;
+                this.watchProgress();
 
                 const authGuest = document.getElementById('auth-guest');
                 const authUser = document.getElementById('auth-user');
