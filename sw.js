@@ -5,7 +5,7 @@
 //   di sekolah dengan sinyal lemah dan dapat dipakai untuk Ujian Semi-offline.
 // Hanya berkas statis (halaman, skrip, gaya, font, gambar) yang disimpan; panggilan data (Firebase, Apps Script) tidak.
 
-const CACHE_NAME = 'mathedu-cache-v3';
+const CACHE_NAME = 'mathedu-cache-fase2';
 // KaTeX (gaya, skrip, dan semua font) ikut disimpan saat pemasangan agar rumus tetap tampil saat offline
 const KATEX = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
 const PRECACHE = ['./', './index.html', './semi.js', './manifest.json',
