@@ -1222,7 +1222,7 @@
 
                     <div class="bg-blue-50 border border-blue-100 p-4 rounded-lg">
                         <label class="block text-sm font-bold text-brand-blue mb-1"><i class="fa-solid fa-paperclip mr-1"></i> Lampiran Tugas (Opsional)</label>
-                        <p class="text-xs text-gray-600 mb-3">Pilih file PDF atau Gambar untuk ditampilkan langsung kepada siswa di Checkpoint 3.</p>
+                        <p class="text-xs text-gray-600 mb-3">Pilih PDF, PNG atau JPG (maksimal 2 MB) untuk ditampilkan kepada siswa di Checkpoint 3.</p>
                         
                         <input type="file" id="f-attachment" accept=".pdf, image/png, image/jpeg, image/jpg" onchange="app.handleAdminFileUpload(event)" class="hidden">
                         
@@ -3293,7 +3293,11 @@
                 attachmentContainer.innerHTML = ''; 
                 if (course.attachment) {
                     let embedHtml = '';
-                    let safeUrl = course.attachment.dataUrl;
+                    const fid = /^[\w-]{10,}$/.test(String(course.attachment.fileId || '')) ? String(course.attachment.fileId) : '';
+                    let safeUrl = fid
+                        ? (course.attachment.type.includes('pdf') ? 'https://drive.google.com/file/d/' + fid + '/preview' : 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1600')
+                        : (course.attachment.dataUrl || '');
+                    const downloadUrl = fid ? 'https://drive.google.com/uc?export=download&id=' + fid : safeUrl;
 
                     // Mengakali pemblokiran render iframe base64 di mobile
                     if (safeUrl.startsWith('data:application/pdf')) {
@@ -3312,7 +3316,7 @@
                             <div class="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm mt-3 fade-in">
                                 <div class="bg-gray-100 px-4 py-2 border-b border-gray-200 text-sm font-semibold flex items-center justify-between">
                                     <span class="text-gray-700 flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-500 text-lg"></i> <span class="truncate max-w-[200px] md:max-w-xs">${course.attachment.name}</span></span>
-                                    <a href="${course.attachment.dataUrl}" download="${course.attachment.name}" class="text-brand-blue hover:text-blue-800 font-bold text-xs flex items-center gap-1 bg-blue-50 px-3 py-1 rounded-full"><i class="fa-solid fa-download"></i> Unduh</a>
+                                    <a href="${downloadUrl}" target="_blank" rel="noopener" download="${course.attachment.name}" class="text-brand-blue hover:text-blue-800 font-bold text-xs flex items-center gap-1 bg-blue-50 px-3 py-1 rounded-full"><i class="fa-solid fa-download"></i> Unduh</a>
                                 </div>
                                 <iframe src="${safeUrl}#toolbar=0" class="w-full h-[400px] md:h-[600px]" frameborder="0"></iframe>
                             </div>
@@ -3322,7 +3326,7 @@
                             <div class="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm mt-3 fade-in inline-block">
                                 <div class="bg-gray-100 px-4 py-2 border-b border-gray-200 text-sm font-semibold flex items-center justify-between">
                                     <span class="text-gray-700 flex items-center gap-2"><i class="fa-solid fa-file-image text-brand-blue text-lg"></i> <span class="truncate max-w-[200px]">${course.attachment.name}</span></span>
-                                    <a href="${course.attachment.dataUrl}" download="${course.attachment.name}" class="text-brand-blue hover:text-blue-800 font-bold text-xs flex items-center gap-1 bg-blue-50 px-3 py-1 rounded-full"><i class="fa-solid fa-download"></i> Unduh</a>
+                                    <a href="${downloadUrl}" target="_blank" rel="noopener" download="${course.attachment.name}" class="text-brand-blue hover:text-blue-800 font-bold text-xs flex items-center gap-1 bg-blue-50 px-3 py-1 rounded-full"><i class="fa-solid fa-download"></i> Unduh</a>
                                 </div>
                                 <img src="${safeUrl}" alt="Lampiran Tugas" class="max-w-full h-auto max-h-[600px] block">
                             </div>
@@ -5542,6 +5546,7 @@
             openAddCourseModal() {
                 this.state.editingCourseId = null;
                 this.state.tempAttachment = null;
+                this._moduleAttachmentFile = null;
                 this.state.tempTargetNisns = [];
                 this.state.tempVQ = [];
                 document.getElementById('modal-title-text').innerHTML = '<i class="fa-solid fa-plus-circle text-brand-orange mr-2"></i> Tambah Modul Baru';
@@ -5639,6 +5644,7 @@
                 }
                 this.renderStudentTargetOptions();
 
+                this._moduleAttachmentFile = null;
                 this.state.tempAttachment = course.attachment || null;
                 if (this.state.tempAttachment) {
                     document.getElementById('f-attachment-name').innerText = this.state.tempAttachment.name;
@@ -5652,30 +5658,57 @@
                 document.getElementById('modal-course-form').classList.remove('hidden');
             },
 
+            // File dipilih dulu; unggah hanya setelah validasi form saat Simpan.
             handleAdminFileUpload(event) {
                 const file = event.target.files[0];
                 if (!file) return;
 
-                if (file.size > 2 * 1024 * 1024) {
-                    this.showToast('Ukuran maksimal file 2MB untuk sistem cloud ini.', true);
-                    event.target.value = '';
-                    return;
+                if (!/^(application\/pdf|image\/(png|jpeg))$/.test(file.type)) {
+                    this.showToast('Lampiran harus PDF, PNG atau JPG.', true);
+                    event.target.value = ''; return;
                 }
+                if (file.size > 2 * 1024 * 1024) {
+                    this.showToast('Ukuran lampiran maksimal 2 MB.', true);
+                    event.target.value = ''; return;
+                }
+                this._moduleAttachmentFile = file;
+                this.state.tempAttachment = { name: file.name, type: file.type };
+                document.getElementById('f-attachment-name').innerText = file.name;
+                document.getElementById('btn-remove-attachment').classList.remove('hidden');
+            },
 
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    this.state.tempAttachment = {
-                        name: file.name,
-                        type: file.type,
-                        dataUrl: e.target.result
-                    };
-                    document.getElementById('f-attachment-name').innerText = file.name;
-                    document.getElementById('btn-remove-attachment').classList.remove('hidden');
-                };
-                reader.readAsDataURL(file);
+            async uploadModuleAttachment(attachment, file, courseTitle) {
+                if (!attachment || (!file && !String(attachment.dataUrl || '').startsWith('data:'))) return attachment;
+                let dataUrl = attachment.dataUrl;
+                if (file) dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Berkas tidak dapat dibaca.'));
+                    reader.readAsDataURL(file);
+                });
+                const match = String(dataUrl || '').match(/^data:(application\/pdf|image\/(?:png|jpeg));base64,([A-Za-z0-9+/=\r\n]+)$/);
+                if (!match) throw new Error('Format lampiran lama tidak didukung. Pilih ulang berkas PDF/PNG/JPG.');
+                const mimeType = match[1], base64Data = match[2].replace(/\s/g, '');
+                const size = base64Data.length * 3 / 4 - (base64Data.endsWith('==') ? 2 : base64Data.endsWith('=') ? 1 : 0);
+                if (size > 2 * 1024 * 1024) throw new Error('Ukuran lampiran maksimal 2 MB.');
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 90000);
+                try {
+                    const res = await fetch(appsScriptUrl, { method: 'POST', signal: controller.signal, body: JSON.stringify({
+                        fileName: 'Lampiran_' + Date.now() + '_' + attachment.name,
+                        mimeType: mimeType, base64Data: base64Data,
+                        courseTitle: courseTitle || 'Umum', uploadType: 'lampiran-modul'
+                    }) });
+                    if (!res.ok) throw new Error('Layanan Drive belum dapat menerima unggahan.');
+                    const result = await res.json();
+                    if (result.status !== 'success' || !/^[\w-]{10,}$/.test(String(result.fileId || ''))) throw new Error(result.message || 'ID berkas Drive tidak valid.');
+                    // Hanya metadata kecil masuk courses; jangan simpan base64 di Firebase.
+                    return { name: attachment.name, type: mimeType, fileId: String(result.fileId) };
+                } finally { clearTimeout(timeout); }
             },
 
             removeAdminAttachment() {
+                this._moduleAttachmentFile = null;
                 this.state.tempAttachment = null;
                 document.getElementById('f-attachment').value = '';
                 document.getElementById('f-attachment-name').innerText = 'Belum ada file';
@@ -5829,7 +5862,8 @@
                 this.updateTargetCount();
             },
 
-            saveCourse() {
+            async saveCourse() {
+                if (this._moduleSaving) return;
                 this.vtSelect(0);   // pastikan isi Video 1 ada di form sebelum membaca field
                 const title = document.getElementById('f-title').value;
                 const category = document.getElementById('f-category').value;
@@ -5931,6 +5965,24 @@
                         return;
                     }
                 }
+                // Lampiran lama turut dipindahkan ketika modul ini disimpan ulang.
+                const draftAttachment = this.state.tempAttachment;
+                const draftId = this.state.editingCourseId;
+                this._moduleSaving = true;
+                const saveButton = document.getElementById('btn-save-course');
+                saveButton.disabled = true;
+                this.mulaiLoading('Menyimpan lampiran modul ke Drive...');
+                try {
+                    const uploaded = await this.uploadModuleAttachment(draftAttachment, this._moduleAttachmentFile, title);
+                    if (this.state.tempAttachment !== draftAttachment || this.state.editingCourseId !== draftId) {
+                        this.showToast('Form berubah selama unggahan. Periksa lampiran lalu simpan ulang.', true); return;
+                    }
+                    this.state.tempAttachment = uploaded;
+                    this._moduleAttachmentFile = null;
+                } catch (err) {
+                    this.showToast('Modul belum disimpan: ' + (err.message || err) + '. Coba lagi saat koneksi stabil.', true);
+                    return;
+                } finally { this._moduleSaving = false; saveButton.disabled = false; this.akhiriLoading(); }
                 this.state.reopenConfirmed = false;
                 const allQ = (c) => [...(c.videoQuestions || []), ...((c.extraVideos || []).flatMap(v => v.videoQuestions || []))];
                 if (this.state.editingCourseId) {
