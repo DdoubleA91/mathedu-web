@@ -13,7 +13,18 @@
 
             // Pindah halaman di dalam kerangka. silent = jangan keluar dari tampilan belajar/kuis.
             goPage(page, silent) {
-                const pages = ['home', 'modul', 'kuis', 'pengumuman', 'jadwal', 'presensi'];
+                const pages = ['home', 'modul', 'kuis', 'pengumuman', 'jadwal', 'presensi', 'siswa', 'rekap', 'nilai'];
+                const teacherPages = ['siswa', 'rekap', 'nilai'];
+                if (teacherPages.includes(page) && this.state.role !== 'admin') page = 'home';
+                if (this.state.page === 'nilai' && page !== 'nilai' && this.state.gradesDirty && this.state.role === 'admin') {
+                    this.showConfirm('Perubahan Belum Disimpan', 'Ada nilai yang belum disimpan. Pindah halaman tanpa menyimpan?', () => {
+                        this.setGradesDirty(false);
+                        this.goPage(page, silent);
+                    });
+                    return false;
+                }
+                const previousPage = this.state.page;
+                if (page === 'nilai' && previousPage !== 'nilai' && !this.prepareGradesPage()) return false;
                 if (!pages.includes(page)) page = 'home';
                 this.state.page = page;
                 if (!silent) {
@@ -34,9 +45,13 @@
                 if (page === 'kuis') this.muatUjian(false);
                 if (page === 'home') this.renderHome();
                 if (page === 'pengumuman') this.renderAllAnnouncements();
+                if (page === 'siswa') this.prepareStudentsPage();
+                if (page === 'rekap') this.prepareReportsPage();
+                document.getElementById('lms-main').classList.toggle('lms-wide', teacherPages.includes(page));
                 this.renderSidebar();
                 this.toggleSidebar(false);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                window.scrollTo({ top: 0, behavior: 'auto' });
+                return true;
             },
 
             renderSidebar() {
@@ -52,9 +67,9 @@
                 let items;
                 if (role === 'admin') {
                     items = [home, modul, kuis,
-                        { action: 'app.openManageStudentsModal()', icon: 'users', label: 'Siswa' },
-                        { action: 'app.openReportsModal()', icon: 'chart-column', label: 'Rekap Tugas' },
-                        { action: 'app.openGradesModal()', icon: 'table-list', label: 'Buku Nilai' },
+                        { page: 'siswa', icon: 'users', label: 'Siswa' },
+                        { page: 'rekap', icon: 'chart-column', label: 'Rekap Tugas' },
+                        { page: 'nilai', icon: 'table-list', label: 'Buku Nilai' },
                         jadwal, presensi, pengumuman];
                 } else if (role === 'student') {
                     items = [home, modul, kuis, jadwal, kehadiran, pengumuman];

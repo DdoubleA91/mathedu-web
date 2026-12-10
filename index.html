@@ -37,6 +37,23 @@
         .mt-kurva { stroke-dasharray: 100; stroke-dashoffset: 100; animation: mt-gambar 1.8s linear infinite; }
         .mt-sym { display: inline-block; animation: mt-lompat 1.2s ease-in-out infinite; }
         #iv-box.iv-fs { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 200; aspect-ratio: auto !important; border-radius: 0 !important; max-width: none; }
+
+        /* Halaman data memakai gulir halaman; tabel lebar digeser di dalam wadah sendiri. */
+        :root { --lms-surface: #ffffff; --lms-table-heading: #f3f4f6; --lms-table-border: #e5e7eb; --lms-no-width: 2.75rem; --lms-name-width: 10rem; }
+        #lms-main.lms-wide { max-width: none; }
+        .lms-data-page { min-width: 0; width: 100%; }
+        .lms-data-page > div > div:first-child { padding-left: 0; padding-right: 0; }
+        .lms-data-page h1 { overflow-wrap: anywhere; }
+        .lms-data-page select { max-width: 100%; }
+        .lms-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+        .lms-grade-table { border-collapse: separate; border-spacing: 0; }
+        .lms-grade-table .grade-no, .lms-grade-table .grade-name { position: sticky; z-index: 2; background: var(--lms-surface); }
+        .lms-grade-table .grade-no { left: 0; width: var(--lms-no-width); min-width: var(--lms-no-width); max-width: var(--lms-no-width); }
+        .lms-grade-table .grade-name { left: var(--lms-no-width); width: var(--lms-name-width); min-width: var(--lms-name-width); max-width: var(--lms-name-width); white-space: normal; overflow-wrap: anywhere; box-shadow: 2px 0 0 var(--lms-table-border); }
+        .lms-grade-table thead .grade-no, .lms-grade-table thead .grade-name { z-index: 3; background: var(--lms-table-heading); }
+        @media (min-width: 640px) { :root { --lms-name-width: 13rem; } }
+        @media (max-width: 639px) { .lms-data-page > div > details, .lms-data-page > div > div { padding-left: 0; padding-right: 0; } }
+        @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
     </style>
     <script>
         tailwind.config = {
@@ -168,7 +185,7 @@
 
     <!-- Area isi -->
     <div class="lg:pl-64 min-h-screen flex flex-col">
-    <main class="flex-grow w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <main id="lms-main" class="flex-grow w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
 
         <!-- VIEW: Dashboard (berisi halaman-halaman: Beranda, Modul, Kuis, Pengumuman, Jadwal, Presensi) -->
         <div id="view-dashboard" class="fade-in block">
@@ -498,6 +515,188 @@
 
                 <div id="pres-student" class="hidden max-w-3xl"><div id="pres-siswa-isi"></div></div>
             </section>
+    <!-- HALAMAN: Kelola Siswa -->
+    <section id="page-siswa" class="hidden lms-data-page" aria-labelledby="title-siswa">
+        <div class="w-full min-w-0">
+            <div class="flex flex-wrap gap-3 justify-between items-center p-5 border-b border-gray-100">
+                <h1 id="title-siswa" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-users text-brand-blue mr-2"></i> Kelola Akun Siswa</h1>
+            </div>
+            
+            <details class="p-5 border-b border-gray-100 bg-gray-50 flex-shrink-0">
+                <summary class="cursor-pointer text-sm font-bold text-gray-700 select-none"><i class="fa-solid fa-user-plus text-brand-green mr-2"></i> Tambah siswa, impor Excel, dan hapus massal</summary>
+                <form id="form-add-student" onsubmit="event.preventDefault(); app.addStudent();" class="flex gap-3 items-end flex-wrap mt-4">
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">NISN (Username)</label>
+                        <input type="text" id="s-nisn" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                        <input type="text" id="s-nama" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    </div>
+                    <div class="w-[100px]">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Kelas</label>
+                        <input type="text" id="s-kelas" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    </div>
+                    <button type="submit" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Tambah
+                    </button>
+                </form>
+                <p class="text-[10px] text-gray-500 mt-2">*Password default untuk siswa baru adalah: <strong>123456</strong></p>
+
+                <hr class="my-4 border-gray-200">
+                <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-brand-blue mb-1"><i class="fa-solid fa-file-excel mr-1"></i> Upload Data Massal (Excel)</h4>
+                        <p class="text-xs text-gray-600">Format tabel: <strong>Kolom A (NISN), Kolom B (Nama Lengkap), Kolom C (Kelas)</strong>. Baris pertama akan diabaikan. NISN yang sudah terdaftar akan diperbarui nama/kelasnya (bukan dilewati) - cocok dipakai ulang tiap tahun ajaran untuk update kelas tanpa kehilangan riwayat nilai.</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <input type="file" id="excel-upload" accept=".xlsx, .xls, .csv" class="hidden" onchange="app.processExcel(event)">
+                        <button type="button" onclick="document.getElementById('excel-upload').click()" class="bg-white border border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white transition px-4 py-2 rounded-md text-sm font-semibold shadow-sm flex items-center gap-2">
+                            <i class="fa-solid fa-upload"></i> Pilih File
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-gray-200">
+                <div class="bg-red-50 border border-red-100 rounded-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-red-600 mb-1"><i class="fa-solid fa-trash mr-1"></i> Hapus Massal per Kelas</h4>
+                        <p class="text-xs text-gray-600">Untuk siswa yang sudah lulus/keluar sekolah. Menghapus akun sekaligus seluruh riwayat nilai & file mereka secara permanen.</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <select id="bulk-delete-kelas-select" class="border border-gray-300 rounded-md p-2 text-sm bg-white">
+                            <option value="">-- Pilih Kelas --</option>
+                        </select>
+                        <button type="button" onclick="app.confirmBulkDeleteByClass()" class="bg-red-500 text-white px-4 py-2 rounded-md text-sm font-semibold shadow-sm hover:bg-red-600 transition flex items-center gap-2">
+                            <i class="fa-solid fa-trash"></i> Hapus Kelas Ini
+                        </button>
+                    </div>
+                </div>
+            </details>
+
+            <div class="px-5 pt-4 pb-3 border-b border-gray-100 flex-shrink-0 space-y-3">
+                <div class="flex flex-wrap gap-2 items-center">
+                    <div class="relative flex-1 min-w-[160px]">
+                        <input type="text" id="stu-q" oninput="app.stuFilter()" placeholder="Cari nama atau NISN..." class="w-full border border-gray-300 rounded-md pl-8 pr-2 py-2 text-sm">
+                        <i class="fa-solid fa-search absolute left-2.5 top-3 text-gray-400 text-xs"></i>
+                    </div>
+                    <select id="stu-f-kelas" onchange="app.stuFilter()" class="border border-gray-300 rounded-md p-2 text-sm bg-white"><option value="">Semua kelas</option></select>
+                    <select id="stu-urut" onchange="app.stuFilter()" class="border border-gray-300 rounded-md p-2 text-sm bg-white"><option value="nama">Urutkan A-Z</option><option value="kelas">Urutkan per kelas</option></select>
+                    <button onclick="app.stuExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-green-50"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                </div>
+                <p id="stu-info" class="text-xs text-gray-500"></p>
+                <div id="stu-bulk" class="hidden flex flex-wrap items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg p-2">
+                    <span id="stu-bulk-n" class="text-xs font-bold text-brand-blue"></span>
+                    <input type="text" id="stu-kelas-baru" placeholder="Kelas baru" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-32">
+                    <button onclick="app.stuPindahKelas()" class="bg-brand-blue text-white px-3 py-1.5 rounded-md text-xs font-bold hover:bg-blue-800">Pindahkan ke kelas ini</button>
+                    <button onclick="app.stuBatalPilih()" class="px-3 py-1.5 rounded-md text-xs font-bold text-gray-600 hover:bg-white">Batal pilih</button>
+                </div>
+            </div>
+
+            <div class="p-5 min-w-0">
+                <div class="lms-table-scroll" role="region" aria-label="Daftar siswa" tabindex="0"><table class="w-full min-w-[560px] text-sm text-left">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                        <tr>
+                            <th class="px-3 py-2 w-8 rounded-tl-md"><input type="checkbox" id="stu-all" onchange="app.stuPilihSemua(this.checked)" class="w-4 h-4" title="Pilih semua yang tampil"></th>
+                            <th class="px-3 py-2">NISN</th>
+                            <th class="px-3 py-2">Nama</th>
+                            <th class="px-3 py-2">Kelas</th>
+                            <th class="px-3 py-2 text-center rounded-tr-md">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-list" class="divide-y divide-gray-200">
+                        <!-- Diisi JS -->
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- HALAMAN: Rekap Tugas Modul -->
+    <section id="page-rekap" class="hidden lms-data-page" aria-labelledby="title-rekap">
+        <div class="w-full min-w-0">
+            <div class="flex flex-wrap gap-3 justify-between items-center p-5 border-b border-gray-100 flex-shrink-0">
+                <h1 id="title-rekap" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-chart-column text-teal-600 mr-2"></i> Rekap Tugas Modul</h1>
+                <div class="flex items-center gap-4">
+                    <button onclick="app.openGradeArchiveModal()" class="text-xs font-semibold text-gray-500 hover:text-brand-blue underline"><i class="fa-solid fa-box-archive mr-1"></i> Arsip Modul Terhapus</button>
+                    </div>
+            </div>
+
+            <div class="p-5 border-b border-gray-100 bg-gray-50 flex-shrink-0 flex flex-col md:flex-row gap-3 md:items-end md:justify-between">
+                <div class="flex-grow">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Modul</label>
+                    <select id="report-course-select" class="w-full md:max-w-sm border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.renderReportTable()">
+                        <!-- Diisi JS -->
+                    </select>
+                </div>
+                <button onclick="app.exportReportToExcel()" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 transition flex items-center gap-2 justify-center flex-shrink-0">
+                    <i class="fa-solid fa-file-excel"></i> Unduh Excel
+                </button>
+            </div>
+
+            <div class="p-5 min-w-0">
+                <div id="report-summary-line" class="text-sm text-gray-600 mb-3 font-medium"></div>
+                <div class="lms-table-scroll" role="region" aria-label="Rekap tugas siswa" tabindex="0">
+                    <table class="w-full min-w-[640px] text-sm text-left">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                            <tr>
+                                <th class="px-3 py-2 rounded-tl-md">Nama</th>
+                                <th class="px-3 py-2">Kelas</th>
+                                <th class="px-3 py-2 text-center">Rangkuman</th>
+                                <th class="px-3 py-2 text-center">Tugas</th>
+                                <th class="px-3 py-2 text-center rounded-tr-md">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body" class="divide-y divide-gray-200">
+                            <!-- Diisi JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- HALAMAN: Rekap Nilai (input manual, tempel dari Excel) -->
+    <section id="page-nilai" class="hidden lms-data-page" aria-labelledby="title-nilai">
+        <div class="w-full min-w-0">
+            <div class="flex flex-wrap gap-3 justify-between items-center p-4 border-b border-gray-100 flex-shrink-0">
+                <h1 id="title-nilai" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-table-list text-brand-green mr-2"></i> Buku Nilai <span id="grades-period" class="text-xs font-bold px-2 py-1 rounded-full ml-2 bg-blue-50 text-brand-blue"></span></h1>
+            </div>
+            <div class="p-4 border-b border-gray-100 bg-gray-50 flex-shrink-0 flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Kelas</label>
+                    <select id="grades-class-select" class="w-full lg:w-56 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.onGradesClassChange()"></select>
+                </div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <span id="grades-dirty" class="text-xs font-bold text-orange-600 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> Belum disimpan</span>
+                    <button onclick="app.addGradeColumn()" class="border border-gray-300 bg-white text-gray-700 px-3 py-2 rounded-md text-sm font-bold hover:bg-gray-100 flex items-center gap-2"><i class="fa-solid fa-plus"></i> Penilaian</button>
+                    <button onclick="app.openTarikUjian()" class="border border-purple-500 text-purple-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-purple-50 flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-down"></i> Tarik dari Ujian Online</button>
+                    <button onclick="app.triggerGradesUpload()" class="border border-blue-500 text-blue-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-file-arrow-up"></i> Unggah Excel</button>
+                    <input type="file" id="grades-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="app.handleGradesFile(event)">
+                    <button onclick="app.exportGradesToExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-green-50 flex items-center gap-2"><i class="fa-solid fa-file-excel"></i> Unduh Excel</button>
+                    <button onclick="app.saveGrades()" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+                </div>
+            </div>
+            <div class="px-4 pt-3 flex-shrink-0 flex flex-wrap items-center gap-2">
+                <button data-gt="input" onclick="app.gradesTab('input')">Input Nilai</button>
+                <button data-gt="daftar" onclick="app.gradesTab('daftar')">Daftar Penilaian</button>
+                <button data-gt="akhir" onclick="app.gradesTab('akhir')">Nilai Akhir</button>
+            </div>
+            <div id="grades-legacy" class="hidden mx-4 mt-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-lg p-3 flex-shrink-0"></div>
+            <div id="grades-filter" class="px-4 pt-3 flex flex-wrap gap-2 flex-shrink-0"></div>
+            <div id="grades-tools-input" class="px-4 pt-3 text-xs text-gray-500 flex-shrink-0">
+                <i class="fa-solid fa-circle-info mr-1"></i> Salin sel dari Excel (Ctrl+C), klik sel nilai pertama di tabel ini, lalu tempel (Ctrl+V). Urutan baris Excel harus sama dengan urutan nama di bawah (urut abjad). Atau pakai tombol Unggah Excel (baris judul wajib punya kolom NISN atau Nama; kolom lain dianggap kolom nilai). Tempel di kotak judul kolom untuk mengisi judul sekaligus. Koma desimal (85,5) otomatis diterima. Tekan Enter / panah atas-bawah untuk pindah baris.
+            </div>
+            <div class="p-4 min-w-0">
+                <div id="grades-p-input"><div id="grades-table-wrap" class="lms-table-scroll" role="region" aria-label="Input nilai siswa" tabindex="0"></div></div>
+                <div id="grades-p-daftar" class="hidden space-y-2"><div id="grades-daftar" class="space-y-2"></div></div>
+                <div id="grades-p-akhir" class="hidden space-y-3"><div id="grades-akhir-atas"></div><div id="grades-akhir-tabel"></div></div>
+            </div>
+        </div>
+    </section>
+
         </div>
 
         <!-- VIEW: Learning Flow -->
@@ -749,189 +948,6 @@
                     <button type="submit" class="w-full bg-brand-blue text-white font-bold py-2 rounded-md hover:bg-blue-800 transition">Masuk</button>
                     <button type="button" onclick="app.closeModals()" class="w-full mt-2 bg-gray-100 text-gray-700 font-medium py-2 rounded-md hover:bg-gray-200 transition">Batal</button>
                 </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL: Kelola Siswa -->
-    <div id="modal-students" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center p-5 border-b border-gray-100">
-                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-users text-brand-blue mr-2"></i> Kelola Akun Siswa</h3>
-                <button onclick="app.closeModals()" class="text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-times text-xl"></i></button>
-            </div>
-            
-            <details class="p-5 border-b border-gray-100 bg-gray-50 flex-shrink-0">
-                <summary class="cursor-pointer text-sm font-bold text-gray-700 select-none"><i class="fa-solid fa-user-plus text-brand-green mr-2"></i> Tambah siswa, impor Excel, dan hapus massal</summary>
-                <form id="form-add-student" onsubmit="event.preventDefault(); app.addStudent();" class="flex gap-3 items-end flex-wrap mt-4">
-                    <div class="flex-1 min-w-[150px]">
-                        <label class="block text-xs font-medium text-gray-700 mb-1">NISN (Username)</label>
-                        <input type="text" id="s-nisn" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    </div>
-                    <div class="flex-1 min-w-[150px]">
-                        <label class="block text-xs font-medium text-gray-700 mb-1">Nama Lengkap</label>
-                        <input type="text" id="s-nama" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    </div>
-                    <div class="w-[100px]">
-                        <label class="block text-xs font-medium text-gray-700 mb-1">Kelas</label>
-                        <input type="text" id="s-kelas" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    </div>
-                    <button type="submit" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 transition">
-                        <i class="fa-solid fa-plus mr-1"></i> Tambah
-                    </button>
-                </form>
-                <p class="text-[10px] text-gray-500 mt-2">*Password default untuk siswa baru adalah: <strong>123456</strong></p>
-
-                <hr class="my-4 border-gray-200">
-                <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div>
-                        <h4 class="text-sm font-bold text-brand-blue mb-1"><i class="fa-solid fa-file-excel mr-1"></i> Upload Data Massal (Excel)</h4>
-                        <p class="text-xs text-gray-600">Format tabel: <strong>Kolom A (NISN), Kolom B (Nama Lengkap), Kolom C (Kelas)</strong>. Baris pertama akan diabaikan. NISN yang sudah terdaftar akan diperbarui nama/kelasnya (bukan dilewati) - cocok dipakai ulang tiap tahun ajaran untuk update kelas tanpa kehilangan riwayat nilai.</p>
-                    </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <input type="file" id="excel-upload" accept=".xlsx, .xls, .csv" class="hidden" onchange="app.processExcel(event)">
-                        <button type="button" onclick="document.getElementById('excel-upload').click()" class="bg-white border border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white transition px-4 py-2 rounded-md text-sm font-semibold shadow-sm flex items-center gap-2">
-                            <i class="fa-solid fa-upload"></i> Pilih File
-                        </button>
-                    </div>
-                </div>
-
-                <hr class="my-4 border-gray-200">
-                <div class="bg-red-50 border border-red-100 rounded-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div>
-                        <h4 class="text-sm font-bold text-red-600 mb-1"><i class="fa-solid fa-trash mr-1"></i> Hapus Massal per Kelas</h4>
-                        <p class="text-xs text-gray-600">Untuk siswa yang sudah lulus/keluar sekolah. Menghapus akun sekaligus seluruh riwayat nilai & file mereka secara permanen.</p>
-                    </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <select id="bulk-delete-kelas-select" class="border border-gray-300 rounded-md p-2 text-sm bg-white">
-                            <option value="">-- Pilih Kelas --</option>
-                        </select>
-                        <button type="button" onclick="app.confirmBulkDeleteByClass()" class="bg-red-500 text-white px-4 py-2 rounded-md text-sm font-semibold shadow-sm hover:bg-red-600 transition flex items-center gap-2">
-                            <i class="fa-solid fa-trash"></i> Hapus Kelas Ini
-                        </button>
-                    </div>
-                </div>
-            </details>
-
-            <div class="px-5 pt-4 pb-3 border-b border-gray-100 flex-shrink-0 space-y-3">
-                <div class="flex flex-wrap gap-2 items-center">
-                    <div class="relative flex-1 min-w-[160px]">
-                        <input type="text" id="stu-q" oninput="app.stuFilter()" placeholder="Cari nama atau NISN..." class="w-full border border-gray-300 rounded-md pl-8 pr-2 py-2 text-sm">
-                        <i class="fa-solid fa-search absolute left-2.5 top-3 text-gray-400 text-xs"></i>
-                    </div>
-                    <select id="stu-f-kelas" onchange="app.stuFilter()" class="border border-gray-300 rounded-md p-2 text-sm bg-white"><option value="">Semua kelas</option></select>
-                    <select id="stu-urut" onchange="app.stuFilter()" class="border border-gray-300 rounded-md p-2 text-sm bg-white"><option value="nama">Urutkan A-Z</option><option value="kelas">Urutkan per kelas</option></select>
-                    <button onclick="app.stuExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-green-50"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
-                </div>
-                <p id="stu-info" class="text-xs text-gray-500"></p>
-                <div id="stu-bulk" class="hidden flex flex-wrap items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg p-2">
-                    <span id="stu-bulk-n" class="text-xs font-bold text-brand-blue"></span>
-                    <input type="text" id="stu-kelas-baru" placeholder="Kelas baru" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-32">
-                    <button onclick="app.stuPindahKelas()" class="bg-brand-blue text-white px-3 py-1.5 rounded-md text-xs font-bold hover:bg-blue-800">Pindahkan ke kelas ini</button>
-                    <button onclick="app.stuBatalPilih()" class="px-3 py-1.5 rounded-md text-xs font-bold text-gray-600 hover:bg-white">Batal pilih</button>
-                </div>
-            </div>
-
-            <div class="p-5 overflow-y-auto flex-grow">
-                <table class="w-full text-sm text-left">
-                    <thead class="text-xs text-gray-700 uppercase bg-gray-100">
-                        <tr>
-                            <th class="px-3 py-2 w-8 rounded-tl-md"><input type="checkbox" id="stu-all" onchange="app.stuPilihSemua(this.checked)" class="w-4 h-4" title="Pilih semua yang tampil"></th>
-                            <th class="px-3 py-2">NISN</th>
-                            <th class="px-3 py-2">Nama</th>
-                            <th class="px-3 py-2">Kelas</th>
-                            <th class="px-3 py-2 text-center rounded-tr-md">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="student-list" class="divide-y divide-gray-200">
-                        <!-- Diisi JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL: Rekap Tugas Modul -->
-    <div id="modal-reports" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center p-5 border-b border-gray-100 flex-shrink-0">
-                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-chart-column text-teal-600 mr-2"></i> Rekap Tugas Modul</h3>
-                <div class="flex items-center gap-4">
-                    <button onclick="app.openGradeArchiveModal()" class="text-xs font-semibold text-gray-500 hover:text-brand-blue underline"><i class="fa-solid fa-box-archive mr-1"></i> Arsip Modul Terhapus</button>
-                    <button onclick="app.closeModals()" class="text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-times text-xl"></i></button>
-                </div>
-            </div>
-
-            <div class="p-5 border-b border-gray-100 bg-gray-50 flex-shrink-0 flex flex-col md:flex-row gap-3 md:items-end md:justify-between">
-                <div class="flex-grow">
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Modul</label>
-                    <select id="report-course-select" class="w-full md:w-96 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.renderReportTable()">
-                        <!-- Diisi JS -->
-                    </select>
-                </div>
-                <button onclick="app.exportReportToExcel()" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 transition flex items-center gap-2 justify-center flex-shrink-0">
-                    <i class="fa-solid fa-file-excel"></i> Unduh Excel
-                </button>
-            </div>
-
-            <div class="p-5 overflow-y-auto flex-grow">
-                <div id="report-summary-line" class="text-sm text-gray-600 mb-3 font-medium"></div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm text-left">
-                        <thead class="text-xs text-gray-700 uppercase bg-gray-100">
-                            <tr>
-                                <th class="px-3 py-2 rounded-tl-md">Nama</th>
-                                <th class="px-3 py-2">Kelas</th>
-                                <th class="px-3 py-2 text-center">Rangkuman</th>
-                                <th class="px-3 py-2 text-center">Tugas</th>
-                                <th class="px-3 py-2 text-center rounded-tr-md">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="report-table-body" class="divide-y divide-gray-200">
-                            <!-- Diisi JS -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL: Rekap Nilai (input manual, tempel dari Excel) -->
-    <div id="modal-grades" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col mx-2">
-            <div class="flex justify-between items-center p-4 border-b border-gray-100 flex-shrink-0">
-                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-table-list text-brand-green mr-2"></i> Buku Nilai <span id="grades-period" class="text-xs font-bold px-2 py-1 rounded-full ml-2 bg-blue-50 text-brand-blue"></span></h3>
-                <button onclick="app.closeGradesModal()" class="text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-times text-xl"></i></button>
-            </div>
-            <div class="p-4 border-b border-gray-100 bg-gray-50 flex-shrink-0 flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Kelas</label>
-                    <select id="grades-class-select" class="w-full lg:w-56 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.onGradesClassChange()"></select>
-                </div>
-                <div class="flex flex-wrap gap-2 items-center">
-                    <span id="grades-dirty" class="text-xs font-bold text-orange-600 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> Belum disimpan</span>
-                    <button onclick="app.addGradeColumn()" class="border border-gray-300 bg-white text-gray-700 px-3 py-2 rounded-md text-sm font-bold hover:bg-gray-100 flex items-center gap-2"><i class="fa-solid fa-plus"></i> Penilaian</button>
-                    <button onclick="app.openTarikUjian()" class="border border-purple-500 text-purple-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-purple-50 flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-down"></i> Tarik dari Ujian Online</button>
-                    <button onclick="app.triggerGradesUpload()" class="border border-blue-500 text-blue-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-file-arrow-up"></i> Unggah Excel</button>
-                    <input type="file" id="grades-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="app.handleGradesFile(event)">
-                    <button onclick="app.exportGradesToExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-green-50 flex items-center gap-2"><i class="fa-solid fa-file-excel"></i> Unduh Excel</button>
-                    <button onclick="app.saveGrades()" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
-                </div>
-            </div>
-            <div class="px-4 pt-3 flex-shrink-0 flex flex-wrap items-center gap-2">
-                <button data-gt="input" onclick="app.gradesTab('input')">Input Nilai</button>
-                <button data-gt="daftar" onclick="app.gradesTab('daftar')">Daftar Penilaian</button>
-                <button data-gt="akhir" onclick="app.gradesTab('akhir')">Nilai Akhir</button>
-            </div>
-            <div id="grades-legacy" class="hidden mx-4 mt-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-lg p-3 flex-shrink-0"></div>
-            <div id="grades-filter" class="px-4 pt-3 flex flex-wrap gap-2 flex-shrink-0"></div>
-            <div id="grades-tools-input" class="px-4 pt-3 text-xs text-gray-500 flex-shrink-0">
-                <i class="fa-solid fa-circle-info mr-1"></i> Salin sel dari Excel (Ctrl+C), klik sel nilai pertama di tabel ini, lalu tempel (Ctrl+V). Urutan baris Excel harus sama dengan urutan nama di bawah (urut abjad). Atau pakai tombol Unggah Excel (baris judul wajib punya kolom NISN atau Nama; kolom lain dianggap kolom nilai). Tempel di kotak judul kolom untuk mengisi judul sekaligus. Koma desimal (85,5) otomatis diterima. Tekan Enter / panah atas-bawah untuk pindah baris.
-            </div>
-            <div class="p-4 overflow-auto flex-grow">
-                <div id="grades-p-input"><div id="grades-table-wrap"></div></div>
-                <div id="grades-p-daftar" class="hidden space-y-2"><div id="grades-daftar" class="space-y-2"></div></div>
-                <div id="grades-p-akhir" class="hidden space-y-3"><div id="grades-akhir-atas"></div><div id="grades-akhir-tabel"></div></div>
             </div>
         </div>
     </div>
@@ -1447,26 +1463,26 @@
         <span id="toast-message">Pesan notifikasi</span>
     </div>
 
-    <script src="js/inti.js?v=fase3"></script>
-    <script src="js/akun.js?v=fase3"></script>
-    <script src="js/ujian.js?v=fase3"></script>
-    <script src="js/nilai.js?v=fase3"></script>
-    <script src="js/komunikasi.js?v=fase3"></script>
-    <script src="js/siswa.js?v=fase3"></script>
-    <script src="js/modul.js?v=fase3"></script>
-    <script src="js/video.js?v=fase3"></script>
-    <script src="js/unggah.js?v=fase3"></script>
-    <script src="js/akses-modul.js?v=fase3"></script>
-    <script src="js/kuis.js?v=fase3"></script>
-    <script src="js/editor-modul.js?v=fase3"></script>
-    <script src="js/utilitas.js?v=fase3"></script>
-    <script src="js/pwa.js?v=fase3"></script>
-    <script src="js/navigasi.js?v=fase3"></script>
-    <script src="js/akademik.js?v=fase3"></script>
-    <script src="js/buku-nilai.js?v=fase3"></script>
-    <script src="js/pengumuman.js?v=fase3"></script>
-    <script src="js/semi-integrasi.js?v=fase3"></script>
-    <script src="js/mulai.js?v=fase3"></script>
+    <script src="js/inti.js?v=fase3-ui"></script>
+    <script src="js/akun.js?v=fase3-ui"></script>
+    <script src="js/ujian.js?v=fase3-ui"></script>
+    <script src="js/nilai.js?v=fase3-ui"></script>
+    <script src="js/komunikasi.js?v=fase3-ui"></script>
+    <script src="js/siswa.js?v=fase3-ui"></script>
+    <script src="js/modul.js?v=fase3-ui"></script>
+    <script src="js/video.js?v=fase3-ui"></script>
+    <script src="js/unggah.js?v=fase3-ui"></script>
+    <script src="js/akses-modul.js?v=fase3-ui"></script>
+    <script src="js/kuis.js?v=fase3-ui"></script>
+    <script src="js/editor-modul.js?v=fase3-ui"></script>
+    <script src="js/utilitas.js?v=fase3-ui"></script>
+    <script src="js/pwa.js?v=fase3-ui"></script>
+    <script src="js/navigasi.js?v=fase3-ui"></script>
+    <script src="js/akademik.js?v=fase3-ui"></script>
+    <script src="js/buku-nilai.js?v=fase3-ui"></script>
+    <script src="js/pengumuman.js?v=fase3-ui"></script>
+    <script src="js/semi-integrasi.js?v=fase3-ui"></script>
+    <script src="js/mulai.js?v=fase3-ui"></script>
     <div id="sheet-modal" class="fixed inset-0 z-[105] bg-black/70 hidden items-center justify-center p-3">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col">
             <div class="p-3 border-b">

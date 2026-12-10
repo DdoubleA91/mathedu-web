@@ -7,15 +7,18 @@ gradesKey(kelas) { return String(kelas || 'Tanpa Kelas').replace(/[.$#\[\]\/]/g,
                     .sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
             },
             openGradesModal() {
+                return this.goPage('nilai');
+            },
+            prepareGradesPage() {
                 const kelasSet = [...new Set((this.state.users || []).filter(u => u && u.nisn).map(u => u.kelas || 'Tanpa Kelas'))]
                     .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
                 const sel = document.getElementById('grades-class-select');
-                if (!kelasSet.length) { this.showToast('Belum ada siswa terdaftar.', true); return; }
+                if (!kelasSet.length) { this.showToast('Belum ada siswa terdaftar.', true); return false; }
                 const keep = sel.value;
                 sel.innerHTML = kelasSet.map(k => `<option value="${this.escapeHtml(k)}">${this.escapeHtml(k)}</option>`).join('');
                 if (keep && kelasSet.includes(keep)) sel.value = keep;
-                document.getElementById('modal-grades').classList.remove('hidden');
                 this.loadGrades();
+                return true;
             },
             onGradesClassChange() {
                 if (this.state.gradesDirty) {
@@ -319,12 +322,13 @@ gradesKey(kelas) { return String(kelas || 'Tanpa Kelas').replace(/[.$#\[\]\/]/g,
                 XLSX.writeFile(wb, `Rekap_Nilai_${String(this.state.gradesKelas).replace(/[\\/:*?"<>|]/g, '-')}.xlsx`);
             },
             closeGradesModal() {
-                const close = () => { this.state.gradesDirty = false; document.getElementById('modal-grades').classList.add('hidden'); };
-                if (this.state.gradesDirty) this.showConfirm('Perubahan Belum Disimpan', 'Ada nilai yang belum disimpan dan akan hilang jika ditutup. Tutup tanpa menyimpan?', close);
-                else close();
+                return this.goPage('home');
             },
 
             openReportsModal() {
+                return this.goPage('rekap');
+            },
+            prepareReportsPage() {
                 const select = document.getElementById('report-course-select');
                 select.innerHTML = this.state.courses.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
 
@@ -334,7 +338,6 @@ gradesKey(kelas) { return String(kelas || 'Tanpa Kelas').replace(/[.$#\[\]\/]/g,
                     document.getElementById('report-table-body').innerHTML = '<tr><td colspan="6" class="text-center text-gray-400 py-4">Belum ada modul.</td></tr>';
                     document.getElementById('report-summary-line').innerText = '';
                 }
-                document.getElementById('modal-reports').classList.remove('hidden');
             },
 
             getReportRows(courseId) {

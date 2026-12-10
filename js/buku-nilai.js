@@ -210,9 +210,9 @@
                 if (!students.length) { wrap.innerHTML = '<p class="text-sm text-gray-400 py-6 text-center">Tidak ada siswa di kelas ini.</p>'; return; }
                 const vis = cols.map((c, i) => i).filter(i => f === 'all' || this.colJenis(cols[i]) === f);
                 this.state.gradesVis = vis;
-                let h = `<table id="grades-table" class="text-sm border-collapse"><thead><tr class="bg-gray-100 text-xs text-gray-700">
-                    <th class="border border-gray-200 px-2 py-2 sticky left-0 bg-gray-100 z-10 align-top">No</th>
-                    <th class="border border-gray-200 px-2 py-2 sticky left-8 bg-gray-100 z-10 text-left min-w-[180px] align-top">Nama</th>`;
+                let h = `<table id="grades-table" class="lms-grade-table text-sm"><thead><tr class="bg-gray-100 text-xs text-gray-700">
+                    <th class="border border-gray-200 px-2 py-2 grade-no align-top">No</th>
+                    <th class="border border-gray-200 px-2 py-2 grade-name text-left align-top">Nama</th>`;
                 vis.forEach(ci => {
                     const c = cols[ci], j = this.jenisInfo(this.colJenis(c));
                     h += `<th class="border border-gray-200 p-1 min-w-[124px] align-top">
@@ -227,8 +227,8 @@
                     <th class="border border-gray-200 px-2 py-2 min-w-[90px] bg-blue-50 text-brand-blue align-top" title="Rata-rata tertimbang semua jenis penilaian (lihat tab Nilai Akhir)">Nilai Akhir</th></tr></thead><tbody>`;
                 students.forEach((u, ri) => {
                     const row = this.state.gradesScores[u.nisn] || {};
-                    h += `<tr data-nisn="${e(u.nisn)}"><td class="border border-gray-200 px-2 py-1 text-center text-gray-500 sticky left-0 bg-white">${ri + 1}</td>
-                        <td class="border border-gray-200 px-2 py-1 font-medium text-gray-800 sticky left-8 bg-white whitespace-nowrap">${e(u.nama)}</td>`;
+                    h += `<tr data-nisn="${e(u.nisn)}"><td class="border border-gray-200 px-2 py-1 text-center text-gray-500 grade-no">${ri + 1}</td>
+                        <td class="border border-gray-200 px-2 py-1 font-medium text-gray-800 grade-name">${e(u.nama)}</td>`;
                     vis.forEach(ci => {
                         const c = cols[ci], v = row[c.id] === undefined ? '' : String(row[c.id]).replace('.', ',');
                         h += `<td class="border border-gray-200 p-0"><input type="text" inputmode="decimal" data-r="${ri}" data-c="${ci}" value="${e(v)}" class="grades-cell w-full px-2 py-1 text-center bg-transparent focus:bg-yellow-50 focus:outline focus:outline-2 focus:outline-blue-400"></td>`;
@@ -400,14 +400,14 @@
                     : `<span class="text-orange-600 font-bold">Total bobot ${total}%.</span> <span class="text-gray-500">Disarankan 100%. Nilai akhir tetap dihitung proporsional.</span>`;
                 if (!students.length) { box.innerHTML = '<p class="text-sm text-gray-400 py-6 text-center">Tidak ada siswa di kelas ini.</p>'; return; }
                 const jn = this.JENIS_NILAI.filter(j => (Number(b[j.k]) || 0) > 0 || this.state.gradesCols.some(c => this.colJenis(c) === j.k));
-                let h = '<div class="overflow-x-auto"><table class="text-sm border-collapse min-w-full"><thead><tr class="bg-gray-100 text-xs text-gray-700"><th class="border border-gray-200 px-2 py-2">No</th><th class="border border-gray-200 px-2 py-2 text-left min-w-[180px]">Nama</th>'
+                let h = '<div class="lms-table-scroll" role="region" aria-label="Nilai akhir siswa" tabindex="0"><table class="lms-grade-table text-sm min-w-full"><thead><tr class="bg-gray-100 text-xs text-gray-700"><th class="border border-gray-200 px-2 py-2 grade-no">No</th><th class="border border-gray-200 px-2 py-2 text-left grade-name">Nama</th>'
                     + jn.map(j => `<th class="border border-gray-200 px-2 py-2 ${j.cls}">${j.s}<br><span class="font-normal">${Number(b[j.k]) || 0}%</span></th>`).join('')
                     + '<th class="border border-gray-200 px-2 py-2 bg-blue-50 text-brand-blue">Nilai Akhir</th><th class="border border-gray-200 px-2 py-2">Ket.</th></tr></thead><tbody>';
                 let sum = 0, n = 0, tuntas = 0;
                 students.forEach((u, i) => {
                     const fin = this.nilaiAkhirSiswa(u.nisn);
                     if (fin.val !== null) { sum += fin.val; n++; if (fin.val >= kkm) tuntas++; }
-                    h += `<tr><td class="border border-gray-200 px-2 py-1 text-center text-gray-400">${i + 1}</td><td class="border border-gray-200 px-2 py-1 font-medium text-gray-800 whitespace-nowrap">${e(u.nama)}</td>`
+                    h += `<tr><td class="border border-gray-200 px-2 py-1 text-center text-gray-400 grade-no">${i + 1}</td><td class="border border-gray-200 px-2 py-1 font-medium text-gray-800 grade-name">${e(u.nama)}</td>`
                         + jn.map(j => `<td class="border border-gray-200 px-2 py-1 text-center">${fin.nj[j.k] === null ? '<span class="text-gray-300">-</span>' : this.fmtGrade(fin.nj[j.k])}</td>`).join('')
                         + `<td class="border border-gray-200 px-2 py-1 text-center font-bold text-brand-blue bg-blue-50">${this.finHtml(fin) || '<span class="text-gray-300">-</span>'}</td>`
                         + `<td class="border border-gray-200 px-2 py-1 text-center text-xs font-bold ${fin.val === null ? 'text-gray-300' : (fin.val >= kkm ? 'text-green-700' : 'text-red-600')}">${fin.val === null ? '-' : (fin.val >= kkm ? 'Tuntas' : 'Belum tuntas')}</td></tr>`;
@@ -458,13 +458,15 @@
 
         (function () {
             Object.assign(app.state, { gradesBobot: Object.assign({}, app.BOBOT_DEFAULT), gradesFilter: 'all', gradesTabAktif: 'input', gradesVis: [], gradesLegacy: null, gradesBobotDirty: false, penCi: null });
-            const origOpen = app.openGradesModal;
-            app.openGradesModal = function () {
+            const origOpen = app.prepareGradesPage;
+            app.prepareGradesPage = function () {
                 this.state.gradesTabAktif = 'input';
                 this.state.gradesFilter = 'all';
-                origOpen.call(this);
+                const ready = origOpen.call(this);
+                if (!ready) return false;
                 this.gradesTabUI('input');
                 this.renderGradesPeriod();
+                return true;
             };
         })();
 

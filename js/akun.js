@@ -134,8 +134,10 @@ async hashPassword(password) {
 
             //... (Fungsi Manage Student tetap sama) ...
             openManageStudentsModal() {
+                return this.goPage('siswa');
+            },
+            prepareStudentsPage() {
                 this.renderStudentList();
-                document.getElementById('modal-students').classList.remove('hidden');
             },
 
             // ---- Loading bertema grafik trigonometri ----

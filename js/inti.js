@@ -125,7 +125,7 @@ state: {
                         this.bukaDariHash();
                     }
                     
-                    if (!document.getElementById('modal-students').classList.contains('hidden')) {
+                    if (this.state.page === 'siswa') {
                         this.renderStudentList();
                     }
 

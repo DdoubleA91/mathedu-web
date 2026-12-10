@@ -843,9 +843,11 @@
             app.setRole = function (role, userData) { origRole.call(this, role, userData); this.tpSeed(); this.listenSchedule(); this.renderTahunCard(); };
             const origGoPage = app.goPage;
             app.goPage = function (page) {
-                origGoPage.apply(this, arguments);
+                const moved = origGoPage.apply(this, arguments);
+                if (moved === false) return false;
                 if (page === 'jadwal') this.renderJadwal();
                 else if (page === 'presensi') this.renderPresensi();
+                return moved;
             };
             const origHome = app.renderHome;
             app.renderHome = function () { origHome.apply(this, arguments); this.renderHomeAkademik(); };

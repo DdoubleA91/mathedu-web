@@ -206,11 +206,8 @@ showConfirm(title, message, actionCallback) {
 
             closeModals() {
                 document.getElementById('modal-login').classList.add('hidden');
-                document.getElementById('modal-students').classList.add('hidden');
                 document.getElementById('modal-course-form').classList.add('hidden');
                 document.getElementById('modal-password').classList.add('hidden');
-                document.getElementById('modal-reports').classList.add('hidden');
-                document.getElementById('modal-grades').classList.add('hidden');
                 document.getElementById('modal-ujian-tarik').classList.add('hidden');
                 document.getElementById('modal-ujian-login').classList.add('hidden');
                 document.getElementById('modal-announcements').classList.add('hidden');
