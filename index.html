@@ -54,6 +54,15 @@
         @media (min-width: 640px) { :root { --lms-name-width: 13rem; } }
         @media (max-width: 639px) { .lms-data-page > div > details, .lms-data-page > div > div { padding-left: 0; padding-right: 0; } }
         @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+        /* Polesan v3: bentuk seragam (kartu 12px, tombol & isian 8px), kartu statistik, aksi cepat, toolbar menempel. */
+        #lms-main .rounded-2xl, #lms-main .rounded-b-2xl, #lms-main .rounded-t-2xl { border-radius: 0.75rem; }
+        #lms-main .rounded-md, #lms-main input:not([type=checkbox]):not([type=radio]), #lms-main select, #lms-main textarea { border-radius: 0.5rem; }
+        .lms-stat { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+        .lms-stat-icon { width: 2rem; height: 2rem; border-radius: 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0; }
+        .lms-quick { text-align: left; padding: .75rem; border-radius: 0.75rem; border: 1px solid #e5e7eb; background: #fff; transition: background-color .15s, border-color .15s; }
+        .lms-quick:hover, .lms-quick:focus-visible { background: #eff6ff; border-color: #bfdbfe; }
+        .lms-sticky-toolbar { position: sticky; top: 3.5rem; z-index: 20; }
+        @media (min-width: 1024px) { .lms-sticky-toolbar { top: 0; } }
     </style>
     <script>
         tailwind.config = {
@@ -317,22 +326,22 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                        <div class="bg-brand-blue text-white rounded-2xl p-4 shadow-sm"><p class="text-xs text-blue-200">Modul</p><p id="ha-modul" class="text-3xl font-bold mt-1">0</p><p id="ha-modul-sub" class="text-[11px] text-blue-200 mt-1"></p></div>
-                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200"><p class="text-xs text-gray-500">Ujian dibuka</p><p id="ha-kuis" class="text-3xl font-bold mt-1 text-gray-900">0</p><p class="text-[11px] text-gray-400 mt-1">&nbsp;</p></div>
-                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200"><p class="text-xs text-gray-500">Siswa</p><p id="ha-siswa" class="text-3xl font-bold mt-1 text-gray-900">0</p><p id="ha-siswa-sub" class="text-[11px] text-gray-400 mt-1"></p></div>
-                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200"><p class="text-xs text-gray-500">Pengumuman</p><p id="ha-ann" class="text-3xl font-bold mt-1 text-gray-900">0</p><p class="text-[11px] text-gray-400 mt-1">&nbsp;</p></div>
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Modul</p><span class="lms-stat-icon bg-blue-50 text-brand-blue" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span></div><p id="ha-modul" class="text-3xl font-bold mt-1 text-gray-900">0</p><p id="ha-modul-sub" class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Ujian dibuka</p><span class="lms-stat-icon bg-teal-50 text-teal-600" aria-hidden="true"><i class="fa-solid fa-clipboard-question"></i></span></div><p id="ha-kuis" class="text-3xl font-bold mt-1 text-gray-900">0</p><p class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Siswa</p><span class="lms-stat-icon bg-indigo-50 text-indigo-600" aria-hidden="true"><i class="fa-solid fa-users"></i></span></div><p id="ha-siswa" class="text-3xl font-bold mt-1 text-gray-900">0</p><p id="ha-siswa-sub" class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Pengumuman</p><span class="lms-stat-icon bg-amber-50 text-amber-600" aria-hidden="true"><i class="fa-solid fa-bullhorn"></i></span></div><p id="ha-ann" class="text-3xl font-bold mt-1 text-gray-900">0</p><p class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
                     </div>
                     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
                         <div class="xl:col-span-2 space-y-6">
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
                                 <h2 class="font-bold text-gray-800 mb-3"><i class="fa-solid fa-bolt text-brand-orange mr-2"></i> Aksi cepat</h2>
                                 <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
-                                    <button onclick="app.openAddCourseModal()" class="text-left p-3 rounded-xl border border-gray-200 hover:bg-orange-50 hover:border-orange-200 transition"><i class="fa-solid fa-plus text-brand-orange"></i><p class="text-sm font-bold mt-1 text-gray-800">Tambah Modul</p></button>
-                                    <button onclick="app.goPage('kuis')" class="text-left p-3 rounded-xl border border-gray-200 hover:bg-teal-50 hover:border-teal-200 transition"><i class="fa-solid fa-clipboard-question text-teal-600"></i><p class="text-sm font-bold mt-1 text-gray-800">Ujian Online</p></button>
-                                    <button onclick="app.openManageStudentsModal()" class="text-left p-3 rounded-xl border border-gray-200 hover:bg-gray-50 transition"><i class="fa-solid fa-users text-gray-700"></i><p class="text-sm font-bold mt-1 text-gray-800">Kelola Siswa</p></button>
-                                    <button onclick="app.openReportsModal()" class="text-left p-3 rounded-xl border border-gray-200 hover:bg-teal-50 hover:border-teal-200 transition"><i class="fa-solid fa-chart-column text-teal-600"></i><p class="text-sm font-bold mt-1 text-gray-800">Rekap Tugas Modul</p></button>
-                                    <button onclick="app.openGradesModal()" class="text-left p-3 rounded-xl border border-gray-200 hover:bg-green-50 hover:border-green-200 transition"><i class="fa-solid fa-table-list text-brand-green"></i><p class="text-sm font-bold mt-1 text-gray-800">Buku Nilai</p></button>
-                                    <button onclick="app.openAnnouncementsModal()" class="text-left p-3 rounded-xl border border-gray-200 hover:bg-yellow-50 hover:border-yellow-200 transition"><i class="fa-solid fa-bullhorn text-yellow-500"></i><p class="text-sm font-bold mt-1 text-gray-800">Kelola Pengumuman</p></button>
+                                    <button onclick="app.openAddCourseModal()" class="lms-quick"><i class="fa-solid fa-plus text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Tambah Modul</p></button>
+                                    <button onclick="app.goPage('kuis')" class="lms-quick"><i class="fa-solid fa-clipboard-question text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Ujian Online</p></button>
+                                    <button onclick="app.openManageStudentsModal()" class="lms-quick"><i class="fa-solid fa-users text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Kelola Siswa</p></button>
+                                    <button onclick="app.openReportsModal()" class="lms-quick"><i class="fa-solid fa-chart-column text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Rekap Tugas Modul</p></button>
+                                    <button onclick="app.openGradesModal()" class="lms-quick"><i class="fa-solid fa-table-list text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Buku Nilai</p></button>
+                                    <button onclick="app.openAnnouncementsModal()" class="lms-quick"><i class="fa-solid fa-bullhorn text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Kelola Pengumuman</p></button>
                                 </div>
                             </div>
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
@@ -358,10 +367,7 @@
                                 </div>
                                 <div id="ha-presensi" class="space-y-2"></div>
                             </div>
-                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
-                                <h2 class="font-bold text-gray-800 mb-3"><i class="fa-solid fa-pen-to-square text-brand-orange mr-2"></i> Perlu dikoreksi</h2>
-                                <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center"><p class="text-sm font-bold text-gray-500">Segera hadir</p><p class="text-xs text-gray-400 mt-1">Antrean tugas dan esai yang menunggu penilaian.</p></div>
-                            </div>
+                            <div class="flex items-center gap-3 bg-white rounded-xl border border-dashed border-gray-300 px-4 py-3"><i class="fa-solid fa-pen-to-square text-gray-400"></i><p class="text-xs text-gray-500"><b class="text-gray-700">Perlu dikoreksi</b> · segera hadir</p></div>
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
                                 <h2 class="font-bold text-gray-800 mb-3"><i class="fa-solid fa-bullhorn text-yellow-500 mr-2"></i> Pengumuman</h2>
                                 <div id="ann-slot-admin"></div>
@@ -894,7 +900,7 @@
             <div class="flex flex-wrap gap-3 justify-between items-center p-4 border-b border-gray-100 flex-shrink-0">
                 <h1 id="title-nilai" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-table-list text-brand-green mr-2"></i> Buku Nilai <span id="grades-period" class="text-xs font-bold px-2 py-1 rounded-full ml-2 bg-blue-50 text-brand-blue"></span></h1>
             </div>
-            <div class="p-4 border-b border-gray-100 bg-gray-50 flex-shrink-0 flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
+            <div id="grades-toolbar" class="lms-sticky-toolbar p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0 flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Kelas</label>
                     <select id="grades-class-select" class="w-full lg:w-56 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.onGradesClassChange()"></select>
@@ -907,7 +913,7 @@
                     <input type="file" id="grades-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="app.handleGradesFile(event)">
                     <button onclick="app.exportGradesToExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-green-50 flex items-center gap-2"><i class="fa-solid fa-file-excel"></i> Unduh Excel</button>
                     <button onclick="app.exportGradesToPdf()" class="border border-red-300 text-red-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-red-50 flex items-center gap-2"><i class="fa-solid fa-file-pdf"></i> Unduh PDF</button>
-                    <button onclick="app.saveGrades()" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+                    <button onclick="app.saveGrades()" class="bg-brand-blue text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-blue-800 flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
                 </div>
             </div>
             <div class="px-4 pt-3 flex-shrink-0 flex flex-wrap items-center gap-2">
@@ -1463,29 +1469,29 @@
         <span id="toast-message">Pesan notifikasi</span>
     </div>
 
-    <script src="js/inti.js?v=fase3-ui-v2"></script>
-    <script src="js/akun.js?v=fase3-ui-v2"></script>
-    <script src="js/ujian.js?v=fase3-ui-v2"></script>
-    <script src="js/nilai.js?v=fase3-ui-v2"></script>
-    <script src="js/komunikasi.js?v=fase3-ui-v2"></script>
-    <script src="js/siswa.js?v=fase3-ui-v2"></script>
-    <script src="js/modul.js?v=fase3-ui-v2"></script>
-    <script src="js/video.js?v=fase3-ui-v2"></script>
-    <script src="js/unggah.js?v=fase3-ui-v2"></script>
-    <script src="js/akses-modul.js?v=fase3-ui-v2"></script>
-    <script src="js/kuis.js?v=fase3-ui-v2"></script>
-    <script src="js/editor-modul.js?v=fase3-ui-v2"></script>
-    <script src="js/utilitas.js?v=fase3-ui-v2"></script>
-    <script src="js/pwa.js?v=fase3-ui-v2"></script>
-    <script src="js/navigasi.js?v=fase3-ui-v2"></script>
-    <script src="js/akademik.js?v=fase3-ui-v2"></script>
-    <script src="js/buku-nilai.js?v=fase3-ui-v2"></script>
-    <script src="js/pengumuman.js?v=fase3-ui-v2"></script>
-    <script src="js/semi-integrasi.js?v=fase3-ui-v2"></script>
-    <script src="js/vendor/jspdf.umd.min.js?v=fase3-ui-v2"></script>
-    <script src="js/vendor/jspdf.plugin.autotable.min.js?v=fase3-ui-v2"></script>
-    <script src="js/pdf-nilai.js?v=fase3-ui-v2"></script>
-    <script src="js/mulai.js?v=fase3-ui-v2"></script>
+    <script src="js/inti.js?v=fase3-ui-v3"></script>
+    <script src="js/akun.js?v=fase3-ui-v3"></script>
+    <script src="js/ujian.js?v=fase3-ui-v3"></script>
+    <script src="js/nilai.js?v=fase3-ui-v3"></script>
+    <script src="js/komunikasi.js?v=fase3-ui-v3"></script>
+    <script src="js/siswa.js?v=fase3-ui-v3"></script>
+    <script src="js/modul.js?v=fase3-ui-v3"></script>
+    <script src="js/video.js?v=fase3-ui-v3"></script>
+    <script src="js/unggah.js?v=fase3-ui-v3"></script>
+    <script src="js/akses-modul.js?v=fase3-ui-v3"></script>
+    <script src="js/kuis.js?v=fase3-ui-v3"></script>
+    <script src="js/editor-modul.js?v=fase3-ui-v3"></script>
+    <script src="js/utilitas.js?v=fase3-ui-v3"></script>
+    <script src="js/pwa.js?v=fase3-ui-v3"></script>
+    <script src="js/navigasi.js?v=fase3-ui-v3"></script>
+    <script src="js/akademik.js?v=fase3-ui-v3"></script>
+    <script src="js/buku-nilai.js?v=fase3-ui-v3"></script>
+    <script src="js/pengumuman.js?v=fase3-ui-v3"></script>
+    <script src="js/semi-integrasi.js?v=fase3-ui-v3"></script>
+    <script src="js/vendor/jspdf.umd.min.js?v=fase3-ui-v3"></script>
+    <script src="js/vendor/jspdf.plugin.autotable.min.js?v=fase3-ui-v3"></script>
+    <script src="js/pdf-nilai.js?v=fase3-ui-v3"></script>
+    <script src="js/mulai.js?v=fase3-ui-v3"></script>
     <div id="sheet-modal" class="fixed inset-0 z-[105] bg-black/70 hidden items-center justify-center p-3">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col">
             <div class="p-3 border-b">

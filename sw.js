@@ -1,8 +1,8 @@
 // MathEdu Fase 3: seluruh skrip lokal wajib tersedia sebelum worker baru aktif.
 // Data Firebase dan layanan ujian/unggah tidak pernah disimpan di cache.
-const CACHE_NAME = 'mathedu-cache-fase3-ui-v2';
+const CACHE_NAME = 'mathedu-cache-fase3-ui-v3';
 const MODULES = ['inti','akun','ujian','nilai','komunikasi','siswa','modul','video','unggah','akses-modul','kuis','editor-modul','utilitas','pwa','navigasi','akademik','buku-nilai','pengumuman','semi-integrasi','pdf-nilai','mulai'];
-const CORE = ['./', './index.html', './semi.js', './manifest.json', './js/vendor/jspdf.umd.min.js?v=fase3-ui-v2', './js/vendor/jspdf.plugin.autotable.min.js?v=fase3-ui-v2', ...MODULES.map(n => './js/' + n + '.js?v=fase3-ui-v2')];
+const CORE = ['./', './index.html', './semi.js', './manifest.json', './js/vendor/jspdf.umd.min.js?v=fase3-ui-v3', './js/vendor/jspdf.plugin.autotable.min.js?v=fase3-ui-v3', ...MODULES.map(n => './js/' + n + '.js?v=fase3-ui-v3')];
 const KATEX = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
 const PRECACHE = [KATEX + 'katex.min.css', KATEX + 'katex.min.js', KATEX + 'contrib/auto-render.min.js',
   ...['AMS-Regular','Caligraphic-Bold','Caligraphic-Regular','Fraktur-Bold','Fraktur-Regular','Main-Bold','Main-BoldItalic','Main-Italic','Main-Regular','Math-BoldItalic','Math-Italic','SansSerif-Bold','SansSerif-Italic','SansSerif-Regular','Script-Regular','Size1-Regular','Size2-Regular','Size3-Regular','Size4-Regular','Typewriter-Regular'].map(f => KATEX + 'fonts/KaTeX_' + f + '.woff2')];
@@ -32,7 +32,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME), saved = await cache.match(req);
     // Berkas versi ini tidak dicampur dengan versi lain pada koneksi lambat.
-    if (saved && url.origin === self.location.origin && url.searchParams.get('v') === 'fase3-ui-v2') return saved;
+    if (saved && url.origin === self.location.origin && url.searchParams.get('v') === 'fase3-ui-v3') return saved;
     const network = fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') cache.put(req, res.clone()).catch(() => {});
       return !res.ok && saved ? saved : res;

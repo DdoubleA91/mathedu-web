@@ -64,27 +64,29 @@
                 const jadwal = { page: 'jadwal', icon: 'calendar-days', label: 'Jadwal' };
                 const presensi = { page: 'presensi', icon: 'square-check', label: 'Presensi' };
                 const kehadiran = { page: 'presensi', icon: 'square-check', label: 'Kehadiran' };
-                let items;
+                const siswa = { page: 'siswa', icon: 'users', label: 'Kelola Siswa' };
+                const rekap = { page: 'rekap', icon: 'chart-column', label: 'Rekap Tugas' };
+                const nilai = { page: 'nilai', icon: 'table-list', label: 'Buku Nilai' };
+                let groups;
                 if (role === 'admin') {
-                    items = [home, modul, kuis,
-                        { page: 'siswa', icon: 'users', label: 'Siswa' },
-                        { page: 'rekap', icon: 'chart-column', label: 'Rekap Tugas' },
-                        { page: 'nilai', icon: 'table-list', label: 'Buku Nilai' },
-                        jadwal, presensi, pengumuman];
+                    groups = [['Pembelajaran', [home, modul, kuis]], ['Akademik', [jadwal, presensi, nilai]], ['Administrasi', [siswa, rekap, pengumuman]]];
                 } else if (role === 'student') {
-                    items = [home, modul, kuis, jadwal, kehadiran, pengumuman];
+                    groups = [['Pembelajaran', [home, modul, kuis]], ['Kelasku', [jadwal, kehadiran, pengumuman]]];
                 } else {
-                    items = [home, modul, kuis];
+                    groups = [['', [home, modul, kuis]]];
                 }
-                nav.innerHTML = items.map(it => {
+                const btn = it => {
                     const active = it.page && it.page === cur;
-                    const cls = active ? 'bg-brand-orange text-white shadow' : 'text-blue-100 hover:bg-white/10';
+                    const cls = active ? 'bg-white text-brand-blue shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white';
                     const click = it.action ? it.action + '; app.toggleSidebar(false)' : `app.goPage('${it.page}')`;
-                    return `<button onclick="${click}" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${cls}">
-                        <i class="fa-solid fa-${it.icon} w-5 text-center"></i><span class="flex-1 text-left">${it.label}</span>
+                    return `<button onclick="${click}" ${active ? 'aria-current="page"' : ''} class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold transition ${cls}">
+                        <i class="fa-solid fa-${it.icon} w-5 text-center ${active ? 'text-brand-orange' : ''}"></i><span class="flex-1 text-left">${it.label}</span>
                         ${it.soon ? '<span class="text-[9px] font-bold uppercase bg-white/15 text-blue-100 px-1.5 py-0.5 rounded">Segera</span>' : ''}
                     </button>`;
-                }).join('');
+                };
+                nav.innerHTML = groups.map(([title, items], gi) => `<div class="${gi ? 'pt-3' : ''}">
+                    ${title ? `<p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-blue-300/80">${title}</p>` : ''}
+                    <div class="space-y-0.5">${items.map(btn).join('')}</div></div>`).join('');
                 const mi = document.getElementById('mobile-initial');
                 if (mi) {
                     const u = this.state.currentUser;
