@@ -93,7 +93,7 @@
                 document.getElementById('grades-table-wrap').innerHTML = '<div class="py-6">' + this.animMini() + '<p class="text-sm text-gray-400 text-center">Memuat nilai...</p></div>';
                 const pk = this.gradesPeriodKey(), kk = this.gradesKey(kelas);
                 Promise.all([
-                    database.ref('bukuNilai/' + pk + '/' + kk).once('value'),
+                    database.ref('bukuNilai/' + pk + '/' + this.gradesMapelKey(kk)).once('value'),
                     database.ref('bukuNilai/' + pk + '/_bobot').once('value')
                 ]).then(async (r) => {
                     if (this.state.gradesKelas !== kelas) return;
@@ -104,12 +104,13 @@
                     this.state.gradesScores = d.scores || {};
                     this.state.gradesBobot = Object.assign({}, this.BOBOT_DEFAULT, r[1].val() || {});
                     this.state.gradesBobotDirty = false;
-                    if (!cols.length) {
+                    if (!cols.length && this.isMapelUtama()) {
                         // Periode ini masih kosong: tawarkan data Rekap Nilai lama kelas ini (jika ada)
                         try { const old = await database.ref('manualGrades/' + kk).once('value'); this.state.gradesLegacy = old.val() || null; } catch (e) { this.state.gradesLegacy = null; }
                         if (this.state.gradesKelas !== kelas) return;
                         if (!this.state.gradesLegacy) this.state.gradesCols = [{ id: 'c1', title: 'Nilai 1' }];
                     }
+                    if (!this.state.gradesCols.length && !this.state.gradesLegacy) this.state.gradesCols = [{ id: 'c1', title: 'Nilai 1' }];
                     this.state.gradesLoaded = true;
                     this.setGradesDirty(false);
                     this.renderGradesTable();
@@ -152,7 +153,8 @@
                     kelas, scores, updatedAt: new Date().toISOString(),
                     columns: this.state.gradesCols.map(c => ({ id: c.id, title: (c.title || '').trim(), jenis: this.colJenis(c), bab: String(c.bab || '').trim(), tgl: c.tgl || '' }))
                 };
-                const pk = this.gradesPeriodKey(), tugas = [database.ref('bukuNilai/' + pk + '/' + this.gradesKey(kelas)).set(payload)];
+                payload.mapel = this.gradesMapel();
+                const pk = this.gradesPeriodKey(), tugas = [database.ref('bukuNilai/' + pk + '/' + this.gradesMapelKey(this.gradesKey(kelas))).set(payload)];
                 if (this.state.gradesBobotDirty) tugas.push(database.ref('bukuNilai/' + pk + '/_bobot').set(this.state.gradesBobot));
                 this.mulaiLoading('Menyimpan nilai...');
                 Promise.all(tugas).then(() => {
@@ -424,7 +426,7 @@
                     h += `<tr><td>${i + 1}</td><td class="l">${e(u.nama)}</td>` + jn.map(j => `<td>${fin.nj[j.k] === null ? '-' : this.fmtGrade(fin.nj[j.k])}</td>`).join('')
                         + `<td><b>${fin.val === null ? '-' : this.fmtGrade(fin.val) + (fin.lengkap ? '' : '*')}</b></td><td>${fin.val === null ? '-' : (fin.val >= kkm ? 'Tuntas' : 'Belum tuntas')}</td></tr>`;
                 });
-                this.cetakHtml('Nilai Akhir Kelas ' + this.state.gradesKelas, `Matematika · Semester ${p.semester} ${p.tahun} · KKM ${kkm} · tanda * = nilai sementara`, h + '</tbody></table>', false);
+                this.cetakHtml('Nilai Akhir Kelas ' + this.state.gradesKelas, `${this.gradesMapel()} · Semester ${p.semester} ${p.tahun} · KKM ${kkm} · tanda * = nilai sementara`, h + '</tbody></table>', false);
             },
 
             // ---------- Ekspor Excel (3 lembar) ----------
@@ -452,7 +454,7 @@
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a1), 'Nilai');
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a2), 'Daftar Penilaian');
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a3), 'Nilai Akhir');
-                XLSX.writeFile(wb, `Buku_Nilai_${String(this.state.gradesKelas).replace(/[\\/:*?"<>|]/g, '-')}_${this.tahunKey(p.tahun)}_${p.semester}.xlsx`);
+                XLSX.writeFile(wb, `Buku_Nilai_${this.mapelFileName()}_${String(this.state.gradesKelas).replace(/[\\/:*?"<>|]/g, '-')}_${this.tahunKey(p.tahun)}_${p.semester}.xlsx`);
             }
         });
 

@@ -17,6 +17,7 @@ gradesKey(kelas) { return String(kelas || 'Tanpa Kelas').replace(/[.$#\[\]\/]/g,
                 const keep = sel.value;
                 sel.innerHTML = kelasSet.map(k => `<option value="${this.escapeHtml(k)}">${this.escapeHtml(k)}</option>`).join('');
                 if (keep && kelasSet.includes(keep)) sel.value = keep;
+                this.renderMapelSelect();
                 this.loadGrades();
                 return true;
             },

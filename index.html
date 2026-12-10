@@ -901,9 +901,15 @@
                 <h1 id="title-nilai" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-table-list text-brand-green mr-2"></i> Buku Nilai <span id="grades-period" class="text-xs font-bold px-2 py-1 rounded-full ml-2 bg-blue-50 text-brand-blue"></span></h1>
             </div>
             <div id="grades-toolbar" class="lms-sticky-toolbar p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0 flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
+                <div class="grid grid-cols-2 lg:flex gap-2">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Kelas</label>
                     <select id="grades-class-select" class="w-full lg:w-56 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.onGradesClassChange()"></select>
+                </div>
+                <div>
+                    <label for="grades-mapel-select" class="block text-xs font-medium text-gray-700 mb-1">Mata Pelajaran</label>
+                    <select id="grades-mapel-select" class="w-full lg:w-64 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.onGradesMapelChange()"></select>
+                </div>
                 </div>
                 <div class="flex flex-wrap gap-2 items-center">
                     <span id="grades-dirty" class="text-xs font-bold text-orange-600 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> Belum disimpan</span>
@@ -1469,29 +1475,30 @@
         <span id="toast-message">Pesan notifikasi</span>
     </div>
 
-    <script src="js/inti.js?v=fase3-ui-v3"></script>
-    <script src="js/akun.js?v=fase3-ui-v3"></script>
-    <script src="js/ujian.js?v=fase3-ui-v3"></script>
-    <script src="js/nilai.js?v=fase3-ui-v3"></script>
-    <script src="js/komunikasi.js?v=fase3-ui-v3"></script>
-    <script src="js/siswa.js?v=fase3-ui-v3"></script>
-    <script src="js/modul.js?v=fase3-ui-v3"></script>
-    <script src="js/video.js?v=fase3-ui-v3"></script>
-    <script src="js/unggah.js?v=fase3-ui-v3"></script>
-    <script src="js/akses-modul.js?v=fase3-ui-v3"></script>
-    <script src="js/kuis.js?v=fase3-ui-v3"></script>
-    <script src="js/editor-modul.js?v=fase3-ui-v3"></script>
-    <script src="js/utilitas.js?v=fase3-ui-v3"></script>
-    <script src="js/pwa.js?v=fase3-ui-v3"></script>
-    <script src="js/navigasi.js?v=fase3-ui-v3"></script>
-    <script src="js/akademik.js?v=fase3-ui-v3"></script>
-    <script src="js/buku-nilai.js?v=fase3-ui-v3"></script>
-    <script src="js/pengumuman.js?v=fase3-ui-v3"></script>
-    <script src="js/semi-integrasi.js?v=fase3-ui-v3"></script>
-    <script src="js/vendor/jspdf.umd.min.js?v=fase3-ui-v3"></script>
-    <script src="js/vendor/jspdf.plugin.autotable.min.js?v=fase3-ui-v3"></script>
-    <script src="js/pdf-nilai.js?v=fase3-ui-v3"></script>
-    <script src="js/mulai.js?v=fase3-ui-v3"></script>
+    <script src="js/inti.js?v=fase3-ui-v4"></script>
+    <script src="js/akun.js?v=fase3-ui-v4"></script>
+    <script src="js/ujian.js?v=fase3-ui-v4"></script>
+    <script src="js/nilai.js?v=fase3-ui-v4"></script>
+    <script src="js/komunikasi.js?v=fase3-ui-v4"></script>
+    <script src="js/siswa.js?v=fase3-ui-v4"></script>
+    <script src="js/modul.js?v=fase3-ui-v4"></script>
+    <script src="js/video.js?v=fase3-ui-v4"></script>
+    <script src="js/unggah.js?v=fase3-ui-v4"></script>
+    <script src="js/akses-modul.js?v=fase3-ui-v4"></script>
+    <script src="js/kuis.js?v=fase3-ui-v4"></script>
+    <script src="js/editor-modul.js?v=fase3-ui-v4"></script>
+    <script src="js/utilitas.js?v=fase3-ui-v4"></script>
+    <script src="js/pwa.js?v=fase3-ui-v4"></script>
+    <script src="js/navigasi.js?v=fase3-ui-v4"></script>
+    <script src="js/akademik.js?v=fase3-ui-v4"></script>
+    <script src="js/buku-nilai.js?v=fase3-ui-v4"></script>
+    <script src="js/pengumuman.js?v=fase3-ui-v4"></script>
+    <script src="js/semi-integrasi.js?v=fase3-ui-v4"></script>
+    <script src="js/vendor/jspdf.umd.min.js?v=fase3-ui-v4"></script>
+    <script src="js/vendor/jspdf.plugin.autotable.min.js?v=fase3-ui-v4"></script>
+    <script src="js/pdf-nilai.js?v=fase3-ui-v4"></script>
+    <script src="js/mapel-nilai.js?v=fase3-ui-v4"></script>
+    <script src="js/mulai.js?v=fase3-ui-v4"></script>
     <div id="sheet-modal" class="fixed inset-0 z-[105] bg-black/70 hidden items-center justify-center p-3">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col">
             <div class="p-3 border-b">

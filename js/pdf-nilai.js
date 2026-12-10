@@ -29,7 +29,7 @@ Object.assign(app, {
             const pdf = new Constructor({ orientation: 'landscape', unit: 'mm', format: 'a4' });
             const p = this.periodNow();
             const title = 'Buku Nilai Kelas ' + this.state.gradesKelas;
-            const subtitle = 'Matematika - Semester ' + p.semester + ' ' + p.tahun;
+            const subtitle = this.gradesMapel() + ' - Semester ' + p.semester + ' ' + p.tahun;
             pdf.autoTable({
                 head: [data.head], body: data.body,
                 margin: { top: 26, bottom: 16, left: 10, right: 10 },
@@ -49,7 +49,7 @@ Object.assign(app, {
                 pdf.setPage(i); pdf.text('Halaman ' + i + ' / ' + count, 260, 202);
             }
             const safe = v => String(v).replace(/[\\/:*?"<>|]/g, '-');
-            pdf.save('Buku_Nilai_' + safe(this.state.gradesKelas) + '_' + safe(p.tahun) + '_' + safe(p.semester) + '.pdf');
+            pdf.save('Buku_Nilai_' + this.mapelFileName() + '_' + safe(this.state.gradesKelas) + '_' + safe(p.tahun) + '_' + safe(p.semester) + '.pdf');
             this.showToast('PDF kelas ' + this.state.gradesKelas + ' berhasil dibuat.');
             return true;
         } catch (error) {
