@@ -412,6 +412,7 @@ getDeadlineStatus(deadlineStr) {
 
             //... (Fungsi Form Course Admin dst sama) ...
             openAddCourseModal() {
+                if (this.state.role !== 'admin' || !this.goPage('editor-modul')) return;
                 this.state.editingCourseId = null;
                 this.state.tempAttachment = null;
                 this._moduleAttachmentFile = null;
@@ -432,7 +433,6 @@ getDeadlineStatus(deadlineStr) {
                 
                 document.getElementById('f-attachment-name').innerText = 'Belum ada file';
                 document.getElementById('btn-remove-attachment').classList.add('hidden');
-                document.getElementById('modal-course-form').classList.remove('hidden');
             },
 
             // File di Drive (mis. gambar soal video) bisa dipakai bersama oleh modul asli dan salinannya.
@@ -446,7 +446,7 @@ getDeadlineStatus(deadlineStr) {
             copyCourse(id) {
                 const course = this.state.courses.find(c => c.id === id);
                 if (!course) return;
-                this.openEditModal(id);
+                if (!this.openEditModal(id)) return;
                 this.state.editingCourseId = null;
                 document.getElementById('modal-title-text').innerHTML = '<i class="fa-solid fa-copy text-brand-blue mr-2"></i> Salin Modul';
                 document.getElementById('btn-save-course').innerHTML = '<i class="fa-solid fa-save mr-2"></i> Simpan Salinan';
@@ -467,6 +467,7 @@ getDeadlineStatus(deadlineStr) {
             openEditModal(id) {
                 const course = this.state.courses.find(c => c.id === id);
                 if (!course) return;
+                if (this.state.role !== 'admin' || !this.goPage('editor-modul')) return;
 
                 this.state.editingCourseId = id;
                 document.getElementById('modal-title-text').innerHTML = '<i class="fa-solid fa-pen text-brand-blue mr-2"></i> Edit Modul';
@@ -523,7 +524,7 @@ getDeadlineStatus(deadlineStr) {
                 }
                 document.getElementById('f-attachment').value = '';
 
-                document.getElementById('modal-course-form').classList.remove('hidden');
+                return true;
             },
 
             // File dipilih dulu; unggah hanya setelah validasi form saat Simpan.
@@ -936,5 +937,6 @@ getDeadlineStatus(deadlineStr) {
 
                 this.saveCoursesToStorage();
                 this.closeModals();
+                this.goPage('modul');
             }
 });

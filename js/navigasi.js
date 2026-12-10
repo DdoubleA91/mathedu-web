@@ -13,8 +13,8 @@
 
             // Pindah halaman di dalam kerangka. silent = jangan keluar dari tampilan belajar/kuis.
             goPage(page, silent) {
-                const pages = ['home', 'modul', 'kuis', 'pengumuman', 'jadwal', 'presensi', 'siswa', 'rekap', 'nilai'];
-                const teacherPages = ['siswa', 'rekap', 'nilai'];
+                const pages = ['home', 'modul', 'kuis', 'pengumuman', 'jadwal', 'presensi', 'siswa', 'rekap', 'nilai', 'editor-modul'];
+                const teacherPages = ['siswa', 'rekap', 'nilai', 'editor-modul'];
                 if (teacherPages.includes(page) && this.state.role !== 'admin') page = 'home';
                 if (this.state.page === 'nilai' && page !== 'nilai' && this.state.gradesDirty && this.state.role === 'admin') {
                     this.showConfirm('Perubahan Belum Disimpan', 'Ada nilai yang belum disimpan. Pindah halaman tanpa menyimpan?', () => {
