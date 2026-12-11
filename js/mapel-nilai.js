@@ -18,8 +18,7 @@ Object.assign(app, {
         return out;
     },
     gradesMapel() {
-        const sel = document.getElementById('grades-mapel-select');
-        const v = (sel && sel.value) || this.state.gradesMapel;
+        const v = this.state.gradesMapel;
         if (v && v !== '__baru') return v;
         try { return localStorage.getItem('mathedu_mapel_aktif') || this.MAPEL_UTAMA; } catch (e) { return this.MAPEL_UTAMA; }
     },
@@ -51,11 +50,11 @@ Object.assign(app, {
     onGradesMapelChange() {
         const sel = document.getElementById('grades-mapel-select');
         let target = sel.value;
-        const sebelum = this.state.gradesMapel || this.MAPEL_UTAMA;
-        sel.value = sebelum;
+        const sebelum = this.gradesMapel();
+        sel.value = sebelum;   // tetap tampil mapel lama sampai pindah benar-benar diterapkan
         if (target === '__baru') {
             const nama = String(window.prompt('Nama mata pelajaran baru (contoh: Matematika Wajib):') || '').trim();
-            if (!nama) return;
+            if (!nama) { this.renderMapelSelect(); return; }
             target = this.mapelList().find(m => this.mapelSlug(m) === this.mapelSlug(nama)) || nama;
             if (!this.mapelList().includes(target)) {
                 let extra = [];
