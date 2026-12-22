@@ -125,6 +125,7 @@
                 if (p === 'home') this.renderHome();
                 else if (p === 'jadwal') this.renderJadwal();
                 else if (p === 'presensi') this.renderPresensi();
+                else if (p === 'jurnal') this.renderJurnal();
             },
             renderTahunCard() {
                 const selT = document.getElementById('tp-tahun');

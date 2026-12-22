@@ -498,6 +498,7 @@
                         <div id="pres-list" class="divide-y divide-gray-100"></div>
                         <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100">
                             <button onclick="app.presSimpan()" class="flex-1 sm:flex-none bg-brand-blue text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-800 transition"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Absen</button>
+                            <button onclick="app.jurnalBuka(app.presKelasVal(), document.getElementById('pres-tgl').value)" class="px-4 py-2.5 rounded-xl border border-brand-blue text-brand-blue text-sm font-bold hover:bg-blue-50"><i class="fa-solid fa-book-bookmark mr-1"></i> Isi Jurnal</button>
                             <button id="pres-hapus" onclick="app.presHapus()" class="hidden px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-bold hover:bg-red-50"><i class="fa-solid fa-trash mr-1"></i> Hapus Sesi</button>
                         </div>
                     </div>
@@ -519,6 +520,87 @@
                 </div>
 
                 <div id="pres-student" class="hidden max-w-3xl"><div id="pres-siswa-isi"></div></div>
+            </section>
+
+            <!-- HALAMAN: Jurnal Mengajar (khusus guru) -->
+            <section id="page-jurnal" class="hidden">
+                <div class="mb-4">
+                    <h1 class="text-2xl font-bold text-gray-900">Jurnal Mengajar</h1>
+                    <p class="text-sm text-gray-500">Catat setiap pertemuan, lalu rekap otomatis di akhir semester. <span id="jr-sub"></span></p>
+                </div>
+                <div id="jr-arsip" class="mb-3"></div>
+
+                <div class="max-w-4xl">
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button data-jt="isi" onclick="app.jrTab('isi')">Isi Jurnal</button>
+                        <button data-jt="rekap" onclick="app.jrTab('rekap')">Riwayat &amp; Rekap</button>
+                    </div>
+
+                    <!-- Tab: isi jurnal -->
+                    <div id="jr-p-isi" class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                        <div id="jr-ada" class="hidden"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><select id="jr-kelas" onchange="app.jrGantiKelasTgl()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Mata pelajaran</label><select id="jr-mapel" onchange="app.jrGantiMapel()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label><input type="date" id="jr-tgl" onchange="app.jrGantiKelasTgl()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                        </div>
+                        <div id="jr-jadwal" class="flex flex-wrap items-center gap-1.5 mt-3"></div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jam ke-</label><input type="text" id="jr-jam" oninput="app.jrJamOtomatis()" maxlength="20" placeholder="Contoh: 1-2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jumlah JP</label><input type="number" id="jr-jp" min="0" max="12" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jenis pertemuan</label><select id="jr-jenis" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                        </div>
+
+                        <label class="flex items-center gap-2 mt-3 text-sm text-gray-700 cursor-pointer"><input type="checkbox" id="jr-batal" onchange="app.jrToggleBatal()" class="w-4 h-4"> Pertemuan <b>tidak terlaksana</b> (libur, rapat, dll.)</label>
+
+                        <div class="mt-3"><label class="block text-xs font-bold text-gray-600 mb-1">Tujuan Pembelajaran / Materi</label>
+                            <textarea id="jr-materi" rows="3" maxlength="600" placeholder="Contoh: Peserta didik dapat menentukan nilai limit fungsi aljabar bentuk 0/0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+
+                        <div id="jr-blok-hadir" class="mt-4 rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <label class="text-xs font-bold text-gray-600">Jumlah hadir</label>
+                                <input type="number" id="jr-hadir" min="0" class="w-24 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-bold">
+                                <span class="text-sm text-gray-600">dari <b id="jr-total">0</b> siswa</span>
+                            </div>
+                            <p id="jr-hadir-info" class="text-xs mt-2"></p>
+                            <div id="jr-absen" class="mt-2 divide-y divide-gray-100"></div>
+                        </div>
+
+                        <div class="mt-3"><label class="block text-xs font-bold text-gray-600 mb-1">Catatan lain <span class="font-normal text-gray-400">(masuk ke kolom Keterangan)</span></label>
+                            <textarea id="jr-catatan" rows="2" maxlength="300" placeholder="Opsional. Jika pertemuan tidak terlaksana, tulis alasannya di sini." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+
+                        <details class="mt-3">
+                            <summary class="text-xs font-bold text-gray-500 cursor-pointer select-none">Detail tambahan (opsional)</summary>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Kegiatan / metode</label><textarea id="jr-kegiatan" rows="2" maxlength="300" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Tindak lanjut</label><textarea id="jr-tindak" rows="2" maxlength="300" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-1">Tersimpan dan ikut di file Excel, tetapi tidak dicetak di tabel jurnal.</p>
+                        </details>
+
+                        <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100">
+                            <button onclick="app.jrSimpan()" class="flex-1 sm:flex-none bg-brand-blue text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-800 transition"><i class="fa-solid fa-floppy-disk mr-1"></i> <span id="jr-simpan-label">Simpan Jurnal</span></button>
+                            <button onclick="app.jrBatalUbah()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-gray-600 text-sm font-bold hover:bg-gray-50">Form Baru</button>
+                        </div>
+                    </div>
+
+                    <!-- Tab: riwayat & rekap -->
+                    <div id="jr-p-rekap" class="hidden bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                        <div class="flex flex-wrap items-end gap-3 mb-3">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><select id="jr-rk" onchange="app.jrRenderRekap()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Mata pelajaran</label><select id="jr-rm" onchange="app.jrRenderRekap()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <div class="flex gap-2 ml-auto">
+                                <button onclick="app.jrExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-green-50"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                                <button onclick="app.jrCetak()" class="border border-gray-300 text-gray-700 bg-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-gray-50"><i class="fa-solid fa-print mr-1"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div id="jr-kartu" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3"></div>
+                        <div id="jr-ringkas" class="overflow-x-auto mb-4"></div>
+                        <div id="jr-tabel" class="overflow-x-auto"></div>
+                        <p class="text-[11px] text-gray-400 mt-3">Rekap mengikuti semester yang sedang dipilih di Beranda. Kolom Hadir = jumlah hadir/jumlah siswa.</p>
+                    </div>
+                </div>
             </section>
     <section id="page-editor-modul" class="hidden lms-data-page" aria-labelledby="modal-title-text">
         <div class="w-full min-w-0">
@@ -1475,30 +1557,31 @@
         <span id="toast-message">Pesan notifikasi</span>
     </div>
 
-    <script src="js/inti.js?v=fase3-ui-v4-1"></script>
-    <script src="js/akun.js?v=fase3-ui-v4-1"></script>
-    <script src="js/ujian.js?v=fase3-ui-v4-1"></script>
-    <script src="js/nilai.js?v=fase3-ui-v4-1"></script>
-    <script src="js/komunikasi.js?v=fase3-ui-v4-1"></script>
-    <script src="js/siswa.js?v=fase3-ui-v4-1"></script>
-    <script src="js/modul.js?v=fase3-ui-v4-1"></script>
-    <script src="js/video.js?v=fase3-ui-v4-1"></script>
-    <script src="js/unggah.js?v=fase3-ui-v4-1"></script>
-    <script src="js/akses-modul.js?v=fase3-ui-v4-1"></script>
-    <script src="js/kuis.js?v=fase3-ui-v4-1"></script>
-    <script src="js/editor-modul.js?v=fase3-ui-v4-1"></script>
-    <script src="js/utilitas.js?v=fase3-ui-v4-1"></script>
-    <script src="js/pwa.js?v=fase3-ui-v4-1"></script>
-    <script src="js/navigasi.js?v=fase3-ui-v4-1"></script>
-    <script src="js/akademik.js?v=fase3-ui-v4-1"></script>
-    <script src="js/buku-nilai.js?v=fase3-ui-v4-1"></script>
-    <script src="js/pengumuman.js?v=fase3-ui-v4-1"></script>
-    <script src="js/semi-integrasi.js?v=fase3-ui-v4-1"></script>
-    <script src="js/vendor/jspdf.umd.min.js?v=fase3-ui-v4-1"></script>
-    <script src="js/vendor/jspdf.plugin.autotable.min.js?v=fase3-ui-v4-1"></script>
-    <script src="js/pdf-nilai.js?v=fase3-ui-v4-1"></script>
-    <script src="js/mapel-nilai.js?v=fase3-ui-v4-1"></script>
-    <script src="js/mulai.js?v=fase3-ui-v4-1"></script>
+    <script src="js/inti.js?v=fase4-jurnal-v1"></script>
+    <script src="js/akun.js?v=fase4-jurnal-v1"></script>
+    <script src="js/ujian.js?v=fase4-jurnal-v1"></script>
+    <script src="js/nilai.js?v=fase4-jurnal-v1"></script>
+    <script src="js/komunikasi.js?v=fase4-jurnal-v1"></script>
+    <script src="js/siswa.js?v=fase4-jurnal-v1"></script>
+    <script src="js/modul.js?v=fase4-jurnal-v1"></script>
+    <script src="js/video.js?v=fase4-jurnal-v1"></script>
+    <script src="js/unggah.js?v=fase4-jurnal-v1"></script>
+    <script src="js/akses-modul.js?v=fase4-jurnal-v1"></script>
+    <script src="js/kuis.js?v=fase4-jurnal-v1"></script>
+    <script src="js/editor-modul.js?v=fase4-jurnal-v1"></script>
+    <script src="js/utilitas.js?v=fase4-jurnal-v1"></script>
+    <script src="js/pwa.js?v=fase4-jurnal-v1"></script>
+    <script src="js/navigasi.js?v=fase4-jurnal-v1"></script>
+    <script src="js/akademik.js?v=fase4-jurnal-v1"></script>
+    <script src="js/buku-nilai.js?v=fase4-jurnal-v1"></script>
+    <script src="js/pengumuman.js?v=fase4-jurnal-v1"></script>
+    <script src="js/semi-integrasi.js?v=fase4-jurnal-v1"></script>
+    <script src="js/vendor/jspdf.umd.min.js?v=fase4-jurnal-v1"></script>
+    <script src="js/vendor/jspdf.plugin.autotable.min.js?v=fase4-jurnal-v1"></script>
+    <script src="js/pdf-nilai.js?v=fase4-jurnal-v1"></script>
+    <script src="js/mapel-nilai.js?v=fase4-jurnal-v1"></script>
+    <script src="js/jurnal.js?v=fase4-jurnal-v1"></script>
+    <script src="js/mulai.js?v=fase4-jurnal-v1"></script>
     <div id="sheet-modal" class="fixed inset-0 z-[105] bg-black/70 hidden items-center justify-center p-3">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col">
             <div class="p-3 border-b">

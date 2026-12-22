@@ -3,7 +3,7 @@
 // Mapel lain disimpan terpisah di bukuNilai/<periode>/<kelas>__<kode-mapel>. Bobot & KKM tetap per periode.
 Object.assign(app, {
     MAPEL_UTAMA: 'Matematika Tingkat Lanjut',
-    MAPEL_BAWAAN: ['Matematika Tingkat Lanjut', 'Matematika'],
+    MAPEL_BAWAAN: ['Matematika Tingkat Lanjut', 'Matematika', 'Informatika'],
     mapelSlug(nama) {
         return String(nama || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'mapel';
     },
