@@ -11,9 +11,10 @@
                 { k: 'ulangan', l: 'Ulangan Harian', s: 'Ulangan', cls: 'bg-purple-100 text-purple-700' },
                 { k: 'pts', l: 'PTS (Tengah Semester)', s: 'PTS', cls: 'bg-orange-100 text-orange-700' },
                 { k: 'pas', l: 'PAS (Akhir Semester)', s: 'PAS', cls: 'bg-red-100 text-red-700' },
-                { k: 'lainnya', l: 'Lainnya (praktik, keaktifan, proyek)', s: 'Lainnya', cls: 'bg-gray-100 text-gray-600' }
+                { k: 'lainnya', l: 'Lainnya (praktik, proyek)', s: 'Lainnya', cls: 'bg-gray-100 text-gray-600' },
+                { k: 'aktif', l: 'Keaktifan (otomatis dari catatan di kelas)', s: 'Keaktifan', cls: 'bg-emerald-100 text-emerald-700', hitung: true }
             ],
-            BOBOT_DEFAULT: { harian: 20, ulangan: 30, pts: 20, pas: 30, lainnya: 0, kkm: 75, kosongNol: false },
+            BOBOT_DEFAULT: { harian: 20, ulangan: 30, pts: 20, pas: 30, lainnya: 0, aktif: 0, aktifDasar: 60, aktifPer: 4, kkm: 75, kosongNol: false },
 
             jenisInfo(k) { return this.JENIS_NILAI.find(j => j.k === k) || this.JENIS_NILAI[this.JENIS_NILAI.length - 1]; },
             // Menebak jenis dari judul (dipakai untuk data lama, hasil impor Excel, dan tarikan Ujian Online)
@@ -33,6 +34,7 @@
             nilaiJenisSiswa(nisn) {
                 const row = this.state.gradesScores[nisn] || {}, nol = !!this.state.gradesBobot.kosongNol, out = {};
                 this.JENIS_NILAI.forEach(j => {
+                    if (j.hitung) { out[j.k] = this.nilaiHitungSiswa(j.k, nisn); return; }   // jenis otomatis (Keaktifan)
                     const nums = [];
                     this.state.gradesCols.filter(c => this.colJenis(c) === j.k).forEach(c => {
                         const n = this.gradeNum(row[c.id]);
@@ -94,7 +96,8 @@
                 const pk = this.gradesPeriodKey(), kk = this.gradesKey(kelas);
                 Promise.all([
                     database.ref('bukuNilai/' + pk + '/' + this.gradesMapelKey(kk)).once('value'),
-                    database.ref('bukuNilai/' + pk + '/_bobot').once('value')
+                    database.ref('bukuNilai/' + pk + '/_bobot').once('value'),
+                    database.ref('keaktifan/' + pk + '/' + this.gradesMapelKey(kk)).once('value').then(s => s.val()).catch(() => null)   // gagal baca (mis. Rules belum ditambah) tidak boleh menggagalkan Buku Nilai
                 ]).then(async (r) => {
                     if (this.state.gradesKelas !== kelas) return;
                     const d = r[0].val() || {};
@@ -104,6 +107,8 @@
                     this.state.gradesScores = d.scores || {};
                     this.state.gradesBobot = Object.assign({}, this.BOBOT_DEFAULT, r[1].val() || {});
                     this.state.gradesBobotDirty = false;
+                    this.state.gradesAktif = r[2] || {};
+                    this.state.gradesAktifAda = this.akAda(this.state.gradesAktif);
                     if (!cols.length && this.isMapelUtama()) {
                         // Periode ini masih kosong: tawarkan data Rekap Nilai lama kelas ini (jika ada)
                         try { const old = await database.ref('manualGrades/' + kk).once('value'); this.state.gradesLegacy = old.val() || null; } catch (e) { this.state.gradesLegacy = null; }
@@ -192,7 +197,7 @@
                 const f = this.state.gradesFilter || 'all', cols = this.state.gradesCols || [], cnt = {};
                 cols.forEach(c => { const j = this.colJenis(c); cnt[j] = (cnt[j] || 0) + 1; });
                 const chip = (k, label, n) => `<button onclick="app.gradesFilter('${k}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition ${f === k ? 'bg-brand-blue text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'}">${label} <span class="opacity-70">${n}</span></button>`;
-                box.innerHTML = chip('all', 'Semua', cols.length) + this.JENIS_NILAI.map(j => chip(j.k, j.s, cnt[j.k] || 0)).join('');
+                box.innerHTML = chip('all', 'Semua', cols.length) + this.JENIS_NILAI.filter(j => !j.hitung).map(j => chip(j.k, j.s, cnt[j.k] || 0)).join('');
             },
             // dipanggil oleh alur lama (impor, tarik ujian, hapus kolom): gambar ulang panel yang sedang terbuka
             renderGradesTable() {
@@ -309,7 +314,7 @@
                 if (!baru && !c) return;
                 this.state.penCi = baru ? null : ci;
                 document.getElementById('pen-judul-modal').innerText = baru ? 'Tambah Penilaian' : 'Ubah Penilaian';
-                document.getElementById('pen-jenis').innerHTML = this.JENIS_NILAI.map(j => `<option value="${j.k}">${j.l}</option>`).join('');
+                document.getElementById('pen-jenis').innerHTML = this.JENIS_NILAI.filter(j => !j.hitung).map(j => `<option value="${j.k}">${j.l}</option>`).join('');
                 const f = this.state.gradesFilter;
                 document.getElementById('pen-judul').value = c ? c.title : '';
                 document.getElementById('pen-jenis').value = c ? this.colJenis(c) : (f && f !== 'all' ? f : 'harian');
@@ -376,6 +381,12 @@
                         </div>
                     </div>
                     <label class="flex items-center gap-2 mt-3 text-xs text-gray-700 cursor-pointer"><input type="checkbox" id="bb-nol" ${b.kosongNol ? 'checked' : ''} onchange="app.bobotUbah()" class="w-4 h-4"> Nilai yang kosong dihitung 0 (cocok untuk tugas yang tidak dikumpulkan)</label>
+                    <div class="flex flex-wrap items-center gap-2 mt-3 text-xs text-gray-700">
+                        <span class="font-bold text-emerald-700"><i class="fa-solid fa-hand mr-1"></i>Keaktifan</span> dihitung otomatis dari catatan di kelas: nilai dasar
+                        <input type="number" min="0" max="100" id="bb-aktifDasar" value="${b.aktifDasar}" onchange="app.bobotUbah()" class="w-16 border border-gray-300 rounded-md px-2 py-1 text-sm text-center"> +
+                        <input type="number" min="0" max="100" step="0.5" id="bb-aktifPer" value="${b.aktifPer}" onchange="app.bobotUbah()" class="w-16 border border-gray-300 rounded-md px-2 py-1 text-sm text-center"> poin tiap kejadian (maks. 100).
+                        <button onclick="app.goKeaktifan()" class="underline font-bold text-brand-blue">Catat keaktifan &rarr;</button>
+                    </div>
                     <p id="bb-sum" class="text-xs mt-2"></p>
                 </div>`;
                 this.renderGradesAkhirTabel();
@@ -388,6 +399,9 @@
                 });
                 const kkm = parseFloat(String(document.getElementById('bb-kkm').value).replace(',', '.'));
                 b.kkm = isFinite(kkm) ? Math.max(0, Math.min(100, kkm)) : 75;
+                const ad = parseFloat(String(document.getElementById('bb-aktifDasar').value).replace(',', '.')), ap = parseFloat(String(document.getElementById('bb-aktifPer').value).replace(',', '.'));
+                b.aktifDasar = isFinite(ad) ? Math.max(0, Math.min(100, ad)) : 60;
+                b.aktifPer = isFinite(ap) ? Math.max(0, Math.min(100, ap)) : 4;
                 b.kosongNol = document.getElementById('bb-nol').checked;
                 this.state.gradesBobotDirty = true;
                 this.setGradesDirty(true);
@@ -410,7 +424,7 @@
                     const fin = this.nilaiAkhirSiswa(u.nisn);
                     if (fin.val !== null) { sum += fin.val; n++; if (fin.val >= kkm) tuntas++; }
                     h += `<tr><td class="border border-gray-200 px-2 py-1 text-center text-gray-400 grade-no">${i + 1}</td><td class="border border-gray-200 px-2 py-1 font-medium text-gray-800 grade-name">${e(u.nama)}</td>`
-                        + jn.map(j => `<td class="border border-gray-200 px-2 py-1 text-center">${fin.nj[j.k] === null ? '<span class="text-gray-300">-</span>' : this.fmtGrade(fin.nj[j.k])}</td>`).join('')
+                        + jn.map(j => `<td class="border border-gray-200 px-2 py-1 text-center">${fin.nj[j.k] === null ? '<span class="text-gray-300">-</span>' : this.fmtGrade(fin.nj[j.k]) + (j.hitung ? ' <span class="text-[10px] text-gray-400">(' + this.akJumlahSiswa(u.nisn) + '×)</span>' : '')}</td>`).join('')
                         + `<td class="border border-gray-200 px-2 py-1 text-center font-bold text-brand-blue bg-blue-50">${this.finHtml(fin) || '<span class="text-gray-300">-</span>'}</td>`
                         + `<td class="border border-gray-200 px-2 py-1 text-center text-xs font-bold ${fin.val === null ? 'text-gray-300' : (fin.val >= kkm ? 'text-green-700' : 'text-red-600')}">${fin.val === null ? '-' : (fin.val >= kkm ? 'Tuntas' : 'Belum tuntas')}</td></tr>`;
                 });

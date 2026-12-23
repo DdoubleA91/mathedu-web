@@ -107,7 +107,7 @@ Object.assign(app, {
     },
     jrTampilTab(t) {
         this.state.jrTab = t;
-        ['isi', 'rekap'].forEach(x => {
+        ['isi', 'aktif', 'rekap'].forEach(x => {
             this.jrEl('jr-p-' + x).classList.toggle('hidden', x !== t);
             const b = document.querySelector(`[data-jt="${x}"]`);
             if (b) b.className = 'px-4 py-2 rounded-lg text-sm font-bold transition ' + (x === t ? 'bg-brand-blue text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50');
@@ -116,6 +116,7 @@ Object.assign(app, {
     jrTab(t) {
         this.jrTampilTab(t);
         if (t === 'isi') { this.jrSiapkanForm(); this.jrMuatForm(); }
+        else if (t === 'aktif') this.akRender();
         else this.jrRenderRekap();
     },
 
