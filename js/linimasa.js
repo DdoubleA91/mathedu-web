@@ -230,8 +230,8 @@ Object.assign(app, {
                     </div>
                 </div>
                 ${e.mapel ? `<p class="text-[11px] text-gray-500 mt-0.5"><i class="fa-solid fa-book-open mr-1"></i>${esc(e.mapel)}</p>` : ''}
-                ${tpHtml}
                 ${materiHtml}
+                ${tpHtml}
                 ${kegiatanHtml}
                 ${hadirHtml}
                 ${aktifHtml}
