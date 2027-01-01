@@ -333,6 +333,8 @@
                         <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Siswa</p><span class="lms-stat-icon bg-indigo-50 text-indigo-600" aria-hidden="true"><i class="fa-solid fa-users"></i></span></div><p id="ha-siswa" class="text-3xl font-bold mt-1 text-gray-900">0</p><p id="ha-siswa-sub" class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
                         <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Pengumuman</p><span class="lms-stat-icon bg-amber-50 text-amber-600" aria-hidden="true"><i class="fa-solid fa-bullhorn"></i></span></div><p id="ha-ann" class="text-3xl font-bold mt-1 text-gray-900">0</p><p class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
                     </div>
+                    <!-- Pengingat jurnal belum terisi -->
+                    <div id="ha-pengingat-jurnal"></div>
                     <!-- Linimasa Semester live di beranda guru -->
                     <div id="ha-linimasa" class="mb-6"></div>
                     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -506,12 +508,12 @@
                     </div>
 
                     <div id="pres-p-harian" class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 gap-3">
                             <div><label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label><input type="date" id="pres-tgl" onchange="app.presMuatForm()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jenis pertemuan</label>
-                                <select id="pres-jenis" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"><option>Tatap muka</option><option>Daring</option><option>Ulangan / asesmen</option><option>Penugasan</option></select></div>
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Topik / keterangan</label><input type="text" id="pres-topik" maxlength="120" placeholder="Contoh: Ulangan Harian Bab 2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
                         </div>
+                        <!-- Jenis & topik dipindah ke Jurnal Mengajar -->
+                        <input type="hidden" id="pres-jenis" value="Tatap muka">
+                        <input type="hidden" id="pres-topik" value="">
                         <p id="pres-status-line" class="text-xs mt-3"></p>
                         <div class="flex items-center justify-between gap-2 flex-wrap mt-4 mb-2">
                             <h3 class="font-bold text-gray-800">Daftar Siswa <span id="pres-count" class="text-gray-400 font-medium"></span></h3>
@@ -1608,7 +1610,7 @@
     <script src="js/editor-modul.js?v=fase4-aktif-v1"></script>
     <script src="js/utilitas.js?v=fase4-aktif-v1"></script>
     <script src="js/pwa.js?v=fase4-aktif-v1"></script>
-    <script src="js/navigasi.js?v=fase4-aktif-v1"></script>
+    <script src="js/navigasi.js?v=fase4-aktif-v2"></script>
     <script src="js/akademik.js?v=fase4-aktif-v1"></script>
     <script src="js/buku-nilai.js?v=fase4-aktif-v1"></script>
     <script src="js/pengumuman.js?v=fase4-aktif-v1"></script>
@@ -1619,7 +1621,7 @@
     <script src="js/mapel-nilai.js?v=fase4-aktif-v1"></script>
     <script src="js/jurnal.js?v=fase4-aktif-v1"></script>
     <script src="js/keaktifan.js?v=fase4-aktif-v1"></script>
-    <script src="js/linimasa.js?v=linimasa-v1"></script>
+    <script src="js/linimasa.js?v=linimasa-v2"></script>
     <script src="js/mulai.js?v=fase4-aktif-v1"></script>
     <div id="sheet-modal" class="fixed inset-0 z-[105] bg-black/70 hidden items-center justify-center p-3">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col">

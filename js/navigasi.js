@@ -198,7 +198,55 @@
                 }
                 // widget linimasa
                 this.lmRenderWidget('ha-linimasa');
+                // kartu pengingat jurnal
+                this.haPengingatJurnal();
             },
+
+            async haPengingatJurnal() {
+                const box = document.getElementById('ha-pengingat-jurnal');
+                if (!box) return;
+                const today = this.tglWIB ? this.tglWIB() : new Date().toISOString().slice(0,10);
+                const p = this.periodNow(), tk = this.tahunKey(p.tahun);
+                const esc = t => this.escapeHtml(t);
+                // ambil jadwal hari ini
+                const jadwalHariIni = (this.state.schedule || []).filter(s => s.hari === this.hariDariTgl(today));
+                if (!jadwalHariIni.length) { box.innerHTML = ''; return; }
+                // ambil jurnal hari ini
+                let jurnalHariIni = {};
+                try {
+                    const snap = await database.ref('jurnal/'+tk).once('value');
+                    const raw = snap.val() || {};
+                    Object.values(raw).forEach(kn => {
+                        if (!kn||typeof kn!=='object') return;
+                        Object.values(kn).forEach(e => {
+                            if (e && e.tgl === today) {
+                                const key = (e.kelas||'') + '__' + (e.mapel||'');
+                                jurnalHariIni[key] = true;
+                            }
+                        });
+                    });
+                } catch(err) { box.innerHTML = ''; return; }
+                // cari jadwal yang belum ada jurnalnya
+                const belum = jadwalHariIni.filter(s => {
+                    const key = (s.kelas||'') + '__' + (s.mapel||'');
+                    return !jurnalHariIni[key];
+                });
+                if (!belum.length) { box.innerHTML = ''; return; }
+                const items = belum.map(s => `<span class="inline-flex items-center gap-1 bg-white border border-orange-200 text-orange-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+                    <i class="fa-solid fa-clock text-orange-400"></i>${esc(s.kelas)} · ${esc(s.mapel)}
+                </span>`).join('');
+                box.innerHTML = `<div class="bg-orange-50 border border-orange-200 rounded-2xl p-4 mb-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center">
+                        <i class="fa-solid fa-book-bookmark text-orange-500 text-lg"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-bold text-orange-800 text-sm mb-1">Jurnal mengajar hari ini belum terisi</p>
+                        <div class="flex flex-wrap gap-1.5">${items}</div>
+                    </div>
+                    <button onclick="app.goPage('jurnal')" class="flex-shrink-0 text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 px-3 py-2 rounded-lg transition whitespace-nowrap">
+                        <i class="fa-solid fa-pen mr-1"></i>Isi Jurnal
+                    </button>
+                </div>`;
 
 
             // ===== Tahap 2: daftar modul berbentuk garis waktu =====

@@ -171,7 +171,7 @@ Object.assign(app, {
                 if (jmlAktif > 0) {
                     aktifHtml = `<div class="mt-2"><span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full text-xs font-semibold"><i class="fa-solid fa-star"></i> Aktif ${jmlAktif}× di pertemuan ini</span></div>`;
                 } else if (!batalRow) {
-                    aktifHtml = `<div class="mt-1"><span class="text-xs text-gray-400 italic">Belum ada catatan keaktifan pertemuan ini.</span></div>`;
+                    aktifHtml = `<div class="mt-1"><span class="text-xs text-gray-400 italic">Belum tercatat aktif di pertemuan ini.</span></div>`;
                 }
             }
         }
@@ -313,22 +313,35 @@ Object.assign(app, {
             <div class="flex gap-3">${Array.from({length:3},()=>'<div class="flex-1 bg-gray-100 rounded-xl h-20 animate-pulse"></div>').join('')}</div>
         </div>`;
 
-        let jItems = [], akData = {};
+        let jItems = [], akData = {}, usedSemester = p.semester;
         try {
-            const tk = this.tahunKey(p.tahun), pk = this.periodKey(p.tahun, p.semester);
-            let snapJ, snapAk;
+            const tk = this.tahunKey(p.tahun);
+            // Coba semester aktif dulu, jika kosong fallback ke semester lain
+            const semesterList = [p.semester, p.semester === 'Ganjil' ? 'Genap' : 'Ganjil'];
+            let snapJ;
             if (isAdmin) {
-                [snapJ, snapAk] = await Promise.all([database.ref('jurnal/'+tk).once('value'), database.ref('keaktifan/'+pk).once('value')]);
-                const raw = snapJ.val() || {};
-                Object.values(raw).forEach(kn => { if (!kn||typeof kn!=='object') return; Object.keys(kn).forEach(id => { const e=kn[id]; if(e&&typeof e==='object'&&e.semester===p.semester) jItems.push(Object.assign({},e,{id})); }); });
+                snapJ = (await database.ref('jurnal/'+tk).once('value')).val() || {};
             } else {
                 const kk = this.gradesKey(kelas);
-                [snapJ, snapAk] = await Promise.all([database.ref('jurnal/'+tk+'/'+kk).once('value'), database.ref('keaktifan/'+pk).once('value')]);
-                const raw = snapJ.val() || {};
-                Object.keys(raw).forEach(id => { const e=raw[id]; if(e&&typeof e==='object'&&e.semester===p.semester) jItems.push(Object.assign({},e,{id})); });
+                snapJ = (await database.ref('jurnal/'+tk+'/'+kk).once('value')).val() || {};
             }
+
+            for (const smt of semesterList) {
+                const found = [];
+                if (isAdmin) {
+                    Object.values(snapJ).forEach(kn => {
+                        if (!kn||typeof kn!=='object') return;
+                        Object.keys(kn).forEach(id => { const e=kn[id]; if(e&&typeof e==='object'&&e.semester===smt) found.push(Object.assign({},e,{id})); });
+                    });
+                } else {
+                    Object.keys(snapJ).forEach(id => { const e=snapJ[id]; if(e&&typeof e==='object'&&e.semester===smt) found.push(Object.assign({},e,{id})); });
+                }
+                if (found.length) { jItems = found; usedSemester = smt; break; }
+            }
+
             jItems.sort((a,b) => String(b.tgl).localeCompare(String(a.tgl)));
-            akData = snapAk.val() || {};
+            const pk = this.periodKey(p.tahun, usedSemester);
+            akData = (await database.ref('keaktifan/'+pk).once('value')).val() || {};
         } catch(err) { box.innerHTML = ''; return; }
 
         if (!jItems.length) { box.innerHTML = ''; return; }
@@ -403,12 +416,14 @@ Object.assign(app, {
         const sep = `<div class="flex items-center self-start mt-4"><div class="w-5 h-0.5 bg-gray-200"></div></div>`;
         const miniHtml = `<div class="overflow-x-auto pb-2"><div class="flex gap-0 items-start" style="min-width:max-content">${cards.join(sep)}</div></div>`;
 
+        const smtLabel = usedSemester + (usedSemester !== p.semester ? ' <span class="text-[11px] text-orange-400 font-normal">(data tersedia)</span>' : '');
+        const bannerUjian = isStudent ? this.lmBannerUjianHtml(kelas) : '';
         box.innerHTML = `<div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 mb-2">
             <div class="flex items-center justify-between mb-3">
-                <h2 class="font-bold text-gray-800"><i class="fa-solid fa-timeline text-brand-blue mr-2"></i>Linimasa Semester ${esc(p.semester)} ${esc(p.tahun)}</h2>
+                <h2 class="font-bold text-gray-800"><i class="fa-solid fa-timeline text-brand-blue mr-2"></i>Linimasa Semester ${smtLabel} ${esc(p.tahun)}</h2>
                 <button onclick="app.goPage('linimasa')" class="text-xs font-bold text-brand-blue hover:underline">${isAdmin?'Kelola &amp; Edit':'Lihat lengkap'}</button>
             </div>
-            ${statHtml}${miniHtml}
+            ${bannerUjian}${statHtml}${miniHtml}
         </div>`;
     },
 
@@ -416,5 +431,36 @@ Object.assign(app, {
         if (!ymd) return '';
         const p = String(ymd).split('-').map(Number);
         return `${p[2]} ${(this.NAMA_BULAN||[])[p[1]-1]||''}`;
+    },
+
+    // ─── Banner ujian mendatang untuk siswa ───────────────────────────────────
+    lmBannerUjianHtml(kelas) {
+        // Ambil kuis yang sudah ada di state (dimuat saat init)
+        const today = this.tglWIB ? this.tglWIB() : new Date().toISOString().slice(0,10);
+        const esc = t => this.escapeHtml(t);
+        const quizzes = (this.state.quizzes || []).filter(q => {
+            if (!q.startDate) return false;
+            if (q.startDate <= today) return false;  // hanya masa depan
+            // cek apakah kelas siswa termasuk
+            const targets = q.targetKelas || q.kelas || [];
+            if (!targets.length) return true;  // semua kelas
+            return targets.includes(kelas);
+        });
+        if (!quizzes.length) return '';
+        quizzes.sort((a,b) => String(a.startDate).localeCompare(String(b.startDate)));
+        const items = quizzes.slice(0,3).map(q => {
+            const tgl = this.lmTglPanjang ? this.lmTglPanjang(q.startDate) : q.startDate;
+            return `<div class="flex items-center gap-2 py-1.5 border-b border-amber-100 last:border-0">
+                <i class="fa-solid fa-file-pen text-amber-500 flex-shrink-0"></i>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-gray-800 truncate">${esc(q.title||'Ujian')}</p>
+                    <p class="text-xs text-gray-500">${esc(tgl)}</p>
+                </div>
+            </div>`;
+        }).join('');
+        return `<div class="mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <p class="text-xs font-bold text-amber-700 mb-2"><i class="fa-solid fa-bell mr-1"></i>Ujian / Asesmen Mendatang</p>
+            ${items}
+        </div>`;
     }
 });
