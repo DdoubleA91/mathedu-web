@@ -75,7 +75,7 @@
                 if (role === 'admin') {
                     groups = [['Pembelajaran', [home, modul, kuis, linimasa]], ['Akademik', [jadwal, presensi, jurnal, nilai]], ['Administrasi', [siswa, rekap, pengumuman]]];
                 } else if (role === 'student') {
-                    groups = [['Pembelajaran', [home, modul, kuis, linimasa]], ['Kelasku', [jadwal, kehadiran, pengumuman]]];
+                    groups = [['Pembelajaran', [home, modul, kuis]], ['Kelasku', [jadwal, kehadiran, pengumuman]]];
                 } else {
                     groups = [['', [home, modul, kuis]]];
                 }
@@ -171,6 +171,8 @@
                 // Ujian online yang sedang dibuka dan belum dikerjakan.
                 this.renderUjianHome();
                 this.muatUjian(false);
+                // widget linimasa
+                this.lmRenderWidget('hs-linimasa');
             },
 
             renderHomeAdmin() {
@@ -184,14 +186,18 @@
                 set('ha-ann', (this.state.announcements || []).length);
                 set('home-admin-sub', new Date(this.nowMs()).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }));
                 const box = document.getElementById('ha-modul-list');
-                if (!cs.length) { box.innerHTML = this.homeEmpty('Belum ada modul. Klik "Tambah Modul" untuk memulai.'); return; }
-                box.innerHTML = cs.slice(-5).reverse().map(c => {
-                    const n = this.getVideos(c).length;
-                    const meta = esc(c.category || 'Modul') + ' · ' + n + ' video · ' + (c.completedBy || []).length + ' siswa tuntas';
-                    const badge = this.isCourseLocked(c) ? '<span class="text-[11px] font-bold px-2 py-1 rounded-full bg-gray-200 text-gray-600 whitespace-nowrap"><i class="fa-solid fa-lock"></i> Terkunci</span>' : '';
-                    const btn = `<button onclick="app.openEditModal(${c.id})" class="px-3 py-2 rounded-lg border border-gray-200 text-gray-700 text-xs font-bold hover:bg-gray-100 transition">Edit</button>`;
-                    return this.homeRow('book-open', 'bg-blue-100 text-brand-blue', esc(c.title), meta, badge, btn);
-                }).join('');
+                if (!cs.length) { box.innerHTML = this.homeEmpty('Belum ada modul. Klik "Tambah Modul" untuk memulai.'); }
+                else {
+                    box.innerHTML = cs.slice(-5).reverse().map(c => {
+                        const n = this.getVideos(c).length;
+                        const meta = esc(c.category || 'Modul') + ' · ' + n + ' video · ' + (c.completedBy || []).length + ' siswa tuntas';
+                        const badge = this.isCourseLocked(c) ? '<span class="text-[11px] font-bold px-2 py-1 rounded-full bg-gray-200 text-gray-600 whitespace-nowrap"><i class="fa-solid fa-lock"></i> Terkunci</span>' : '';
+                        const btn = `<button onclick="app.openEditModal(${c.id})" class="px-3 py-2 rounded-lg border border-gray-200 text-gray-700 text-xs font-bold hover:bg-gray-100 transition">Edit</button>`;
+                        return this.homeRow('book-open', 'bg-blue-100 text-brand-blue', esc(c.title), meta, badge, btn);
+                    }).join('');
+                }
+                // widget linimasa
+                this.lmRenderWidget('ha-linimasa');
             },
 
 

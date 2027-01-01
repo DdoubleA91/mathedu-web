@@ -293,5 +293,128 @@ Object.assign(app, {
                 <div class="w-10 h-10 rounded-full bg-gray-200 flex-shrink-0"></div>
                 <div class="flex-1 bg-gray-100 rounded-2xl h-28"></div>
             </div>`).join('');
+    },
+
+    // ─── Widget beranda live ───────────────────────────────────────────────────
+    async lmRenderWidget(boxId) {
+        const box = document.getElementById(boxId);
+        if (!box) return;
+        const isAdmin = this.state.role === 'admin';
+        const isStudent = this.state.role === 'student';
+        if (!isAdmin && !isStudent) { box.innerHTML = ''; return; }
+        const kelas = isStudent ? (this.state.currentUser && this.state.currentUser.kelas) : null;
+        const p = this.periodNow(), esc = t => this.escapeHtml(t);
+
+        box.innerHTML = `<div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 mb-2">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-gray-800"><i class="fa-solid fa-timeline text-brand-blue mr-2"></i>Linimasa Semester ${esc(p.semester)} ${esc(p.tahun)}</h2>
+                <span class="text-xs text-gray-400 animate-pulse">Memuat...</span>
+            </div>
+            <div class="flex gap-3">${Array.from({length:3},()=>'<div class="flex-1 bg-gray-100 rounded-xl h-20 animate-pulse"></div>').join('')}</div>
+        </div>`;
+
+        let jItems = [], akData = {};
+        try {
+            const tk = this.tahunKey(p.tahun), pk = this.periodKey(p.tahun, p.semester);
+            let snapJ, snapAk;
+            if (isAdmin) {
+                [snapJ, snapAk] = await Promise.all([database.ref('jurnal/'+tk).once('value'), database.ref('keaktifan/'+pk).once('value')]);
+                const raw = snapJ.val() || {};
+                Object.values(raw).forEach(kn => { if (!kn||typeof kn!=='object') return; Object.keys(kn).forEach(id => { const e=kn[id]; if(e&&typeof e==='object'&&e.semester===p.semester) jItems.push(Object.assign({},e,{id})); }); });
+            } else {
+                const kk = this.gradesKey(kelas);
+                [snapJ, snapAk] = await Promise.all([database.ref('jurnal/'+tk+'/'+kk).once('value'), database.ref('keaktifan/'+pk).once('value')]);
+                const raw = snapJ.val() || {};
+                Object.keys(raw).forEach(id => { const e=raw[id]; if(e&&typeof e==='object'&&e.semester===p.semester) jItems.push(Object.assign({},e,{id})); });
+            }
+            jItems.sort((a,b) => String(b.tgl).localeCompare(String(a.tgl)));
+            akData = snapAk.val() || {};
+        } catch(err) { box.innerHTML = ''; return; }
+
+        if (!jItems.length) { box.innerHTML = ''; return; }
+
+        const terlaksana = jItems.filter(e => e.terlaksana !== false);
+        const totalJP = terlaksana.reduce((s,e) => s+(Number(e.jp)||0), 0);
+        const totalH  = terlaksana.reduce((s,e) => s+(e.total>0?Number(e.hadir)||0:0), 0);
+        const totalT  = terlaksana.reduce((s,e) => s+(Number(e.total)||0), 0);
+        const pctH    = totalT ? Math.round(totalH/totalT*100) : null;
+        const nisn    = isStudent ? this.state.currentUser.nisn : null;
+        const TARGET  = 17;
+        const pctSmt  = Math.min(100, Math.round(terlaksana.length/TARGET*100));
+
+        const statHtml = `<div class="grid grid-cols-3 gap-2 mb-4">
+            <div class="bg-blue-50 rounded-xl p-3 text-center">
+                <p class="text-xl font-extrabold text-blue-700">${jItems.length}</p>
+                <p class="text-[11px] text-blue-500 leading-tight">Pertemuan</p>
+            </div>
+            <div class="bg-purple-50 rounded-xl p-3 text-center">
+                <p class="text-xl font-extrabold text-purple-700">${totalJP}</p>
+                <p class="text-[11px] text-purple-500 leading-tight">JP Terlaksana</p>
+            </div>
+            <div class="bg-green-50 rounded-xl p-3 text-center">
+                <p class="text-xl font-extrabold text-green-700">${pctH!==null?pctH+'%':'—'}</p>
+                <p class="text-[11px] text-green-500 leading-tight">${isAdmin?'Rata Kehadiran':'Kehadiran Saya'}</p>
+            </div>
+        </div>
+        <div class="mb-4">
+            <div class="flex justify-between text-xs text-gray-500 mb-1">
+                <span><i class="fa-solid fa-timeline mr-1 text-brand-blue"></i>Progres semester</span>
+                <span class="font-bold text-brand-blue">${pctSmt}%</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-2.5">
+                <div class="bg-gradient-to-r from-blue-500 to-blue-400 h-2.5 rounded-full" style="width:${pctSmt}%"></div>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-1">${terlaksana.length} dari estimasi ${TARGET} pertemuan terlaksana</p>
+        </div>`;
+
+        const recent = jItems.slice(0, 8);
+        const cards = recent.map(e => {
+            const j = this.LM_IKON_JENIS[e.jenis] || this.LM_DEFAULT_JENIS;
+            const batal = e.terlaksana === false;
+            let extra = '';
+            if (isStudent && !batal) {
+                const stSiswa = e.absen && e.absen[nisn];
+                extra = stSiswa
+                    ? `<span class="block text-[10px] text-red-500 font-bold mt-0.5">${esc(this.JR_NAMA_STATUS[stSiswa.st]||stSiswa.st)}</span>`
+                    : `<span class="block text-[10px] text-green-600 font-semibold mt-0.5">Hadir</span>`;
+                if (e.mapel) {
+                    const kk2 = this.gradesMapelKey(this.gradesKey(e.kelas||kelas), e.mapel);
+                    const jml = Number(((akData[kk2]||{})[nisn]||{})[e.tgl]) || 0;
+                    if (jml>0) extra += `<span class="block text-[10px] text-emerald-600 font-semibold">★ Aktif ${jml}×</span>`;
+                }
+            } else if (isAdmin && !batal) {
+                extra = `<span class="block text-[10px] text-gray-500 mt-0.5">${(e.hadir??'?')}/${(e.total||'?')} hadir</span>`;
+            }
+            return `<div class="flex flex-col items-center w-24 flex-shrink-0 ${batal?'opacity-50':''}">
+                <div class="w-11 h-11 rounded-full border-2 ${j.ring} ${j.bg} flex items-center justify-center shadow-sm"><i class="fa-solid ${j.ico} ${j.tx}"></i></div>
+                <div class="w-0.5 h-2 bg-gray-200"></div>
+                <div class="bg-white border border-gray-200 rounded-xl p-2 w-full text-center shadow-sm">
+                    <p class="text-[10px] font-bold text-gray-500">${esc(this.lmTglSingkat(e.tgl))}</p>
+                    <p class="text-[11px] font-semibold text-gray-700 leading-tight line-clamp-2">${batal?'<span class="text-orange-500">Batal</span>':esc((e.materi||'').substring(0,24)+((e.materi||'').length>24?'…':''))}</p>
+                    ${extra}
+                </div>
+            </div>`;
+        });
+        cards.push(`<div class="flex flex-col items-center w-24 flex-shrink-0 self-start mt-0">
+            <button onclick="app.goPage('linimasa')" class="w-11 h-11 rounded-full border-2 border-dashed border-blue-300 bg-blue-50 flex items-center justify-center hover:bg-blue-100 transition"><i class="fa-solid fa-ellipsis text-blue-400"></i></button>
+            <p class="text-[10px] text-blue-500 font-semibold mt-2 text-center">Lihat semua</p>
+        </div>`);
+
+        const sep = `<div class="flex items-center self-start mt-4"><div class="w-5 h-0.5 bg-gray-200"></div></div>`;
+        const miniHtml = `<div class="overflow-x-auto pb-2"><div class="flex gap-0 items-start" style="min-width:max-content">${cards.join(sep)}</div></div>`;
+
+        box.innerHTML = `<div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 mb-2">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-gray-800"><i class="fa-solid fa-timeline text-brand-blue mr-2"></i>Linimasa Semester ${esc(p.semester)} ${esc(p.tahun)}</h2>
+                <button onclick="app.goPage('linimasa')" class="text-xs font-bold text-brand-blue hover:underline">${isAdmin?'Kelola &amp; Edit':'Lihat lengkap'}</button>
+            </div>
+            ${statHtml}${miniHtml}
+        </div>`;
+    },
+
+    lmTglSingkat(ymd) {
+        if (!ymd) return '';
+        const p = String(ymd).split('-').map(Number);
+        return `${p[2]} ${(this.NAMA_BULAN||[])[p[1]-1]||''}`;
     }
 });
