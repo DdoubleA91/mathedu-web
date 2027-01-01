@@ -247,7 +247,7 @@
                         <i class="fa-solid fa-pen mr-1"></i>Isi Jurnal
                     </button>
                 </div>`;
-
+            },
 
             // ===== Tahap 2: daftar modul berbentuk garis waktu =====
             renderCourses() {
