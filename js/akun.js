@@ -104,7 +104,7 @@ async hashPassword(password) {
                 this.showToast('Username atau password salah!', true);
             },
 
-
+            async processLogin() {
                 const nisn = document.getElementById('login-nisn').value;
                 const pass = document.getElementById('login-password').value;
 
