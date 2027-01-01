@@ -10,7 +10,7 @@
             messagingSenderId: "511812933483",
             appId: "1:511812933483:web:7486713c9dc2d83b6d1e2e"
         };
-
+        
         firebase.initializeApp(firebaseConfig);
         const database = firebase.database();
 
@@ -19,18 +19,18 @@
         // Ubah ke false jika ingin mematikan menu 'Lupa NISN?' di halaman login.
         const ENABLE_NISN_LOOKUP = true;
         const appsScriptUrl = 'https://script.google.com/macros/s/AKfycbxFsm_jicD1T91xZ5kwN4FatZZ4PZJkyw_PtGj6r9e--yjbuA9xNGRD7OYFus48-FZS/exec';
-        const ujianUrl = 'https://script.google.com/macros/s/AKfycbwhiYOc-GfrHpYnLLQoF7FEdwPRpUCbtv_7k39Wbs32bV2GstF9WlhZQ0ZMrRCWuEE/exec';
+        const ujianUrl = 'https://script.google.com/macros/s/AKfycbwhiYOc-GfrHpYnLLQoF7FEdwPRpUCbtv_7k39Wbs32bV2GstF9WlhZQ0ZMrRCWuEE/exec';   // aplikasi Ujian Online (Apps Script) - mesin ujian terpisah
 
         const app = {
 state: {
                 role: 'guest',
                 currentUser: null,
-                users: [],
+                users: [], 
                 courses: [],
                 activeCourseId: null,
                 activeStep: 1,
                 editingCourseId: null,
-                tempAttachment: null,
+                tempAttachment: null, 
                 tempVQ: [],
                 reviewNav: false,
                 lastKind: null,
@@ -59,8 +59,8 @@ state: {
                 gradeArchive: [],
 
                 // === Kuis / Asesmen (menu terpisah dari Modul) ===
-                dashboardTab: 'modul',
-                ujianList: null, ujianError: '', ujianLoading: false, ujianAt: 0, ujianToken: null,
+                dashboardTab: 'modul', // 'modul' | 'kuis'
+                ujianList: null, ujianError: '', ujianLoading: false, ujianAt: 0, ujianToken: null,   // Ujian Online
                 quizzes: [],
                 initialQuizzesLoaded: false,
                 editingQuizId: null,
@@ -69,77 +69,16 @@ state: {
                 activeQuizId: null
             },
 
-            // 🔐 Email Firebase Auth untuk akun admin.
-            // Isi dengan email yang Anda daftarkan di Firebase Console → Authentication.
-            adminEmail: dydoprian@gmail.com',
-
-            // Password admin disimpan sementara di memori (bukan disk) untuk keperluan
-            // re-login setelah membuat akun siswa baru via createUserWithEmailAndPassword.
-            _adminPassTemp: null,
+            adminCreds: {
+                username: 'dody',
+                // 🔒 Ini adalah hasil hash SHA-256 dari password, bukan password aslinya.
+                // Password asli tidak lagi tersimpan di mana pun dalam kode ini.
+                passwordHash: 'b9d6e799ce46ec58ad9c19b81434ca2bb9b79d02e5ba89e8e0c2bd1a94a95dfd'
+            },
 
             defaultCourses: [],
 
             init() {
-                // Offset waktu server bisa dibaca tanpa auth.
-                database.ref('.info/serverTimeOffset').on('value', (snapshot) => {
-                    this.state.serverOffset = snapshot.val() || 0;
-                });
-
-                // Jaga-jaga: kalau koneksi ke Firebase lambat/gagal, jangan biarkan
-                // layar loading tertahan selamanya — paksa sembunyi setelah 8 detik.
-                setTimeout(() => this.hideLoadingScreen(), 8000);
-
-                // 🔐 Sesi dikelola Firebase Auth. onAuthStateChanged dipanggil otomatis:
-                // - saat halaman pertama kali dibuka (resume sesi yang masih aktif)
-                // - setelah signIn / signOut
-                firebase.auth().onAuthStateChanged(async (user) => {
-                    if (user) {
-                        const uid = user.uid;
-                        // Cek apakah UID ini adalah admin.
-                        const snap = await database.ref('admin_uid').once('value');
-                        if (snap.val() === uid) {
-                            this.pasangListener('admin', null);
-                            this.setRole('admin', { nama: 'Bpk. Dody (Guru)', initial: 'D' });
-                            return;
-                        }
-                        // Bukan admin — cari record siswa berdasarkan UID == NISN.
-                        // Karena rules membatasi akses, kita baca node users dulu
-                        // (saat ini rules masih memberi akses read untuk auth != null pada users/$idx).
-                        const usersSnap = await database.ref('users').once('value');
-                        const usersData = usersSnap.val();
-                        const list = usersData
-                            ? (Array.isArray(usersData) ? usersData : Object.values(usersData))
-                            : [];
-                        const siswa = list.find(u => u && u.nisn === uid);
-                        if (siswa) {
-                            this.pasangListener('student', siswa);
-                            this.setRole('student', siswa);
-                            this.enforcePasswordChange();
-                        } else {
-                            // Akun Auth ada tapi record users tidak ditemukan — tolak.
-                            await firebase.auth().signOut();
-                        }
-                    } else {
-                        // Tidak ada sesi aktif — tampilkan halaman sebagai tamu.
-                        this.lepasListener();
-                        this.state.users = [];
-                        this.state.courses = [];
-                        this.state.quizzes = [];
-                        this.state.role = 'guest';
-                        this.state.currentUser = null;
-                        this.watchProgress();
-                        this.renderCourses();
-                        this.renderQuizzes();
-                        this.hideLoadingScreen();
-                    }
-                });
-            },
-
-            // Pasang semua listener RTDB — dipanggil hanya setelah login berhasil.
-            pasangListener(role, userData) {
-                if (this._listenersOn) return;
-                this._listenersOn = true;
-
                 database.ref('courses').on('value', (snapshot) => {
                     const data = snapshot.val();
                     if (data) {
@@ -171,32 +110,44 @@ state: {
                     this.checkInitialLoadComplete();
                 });
 
-                if (role === 'admin') {
-                    // Admin: dengarkan seluruh daftar users.
-                    database.ref('users').on('value', (snapshot) => {
-                        const data = snapshot.val();
-                        if (data) {
-                            this.state.users = Array.isArray(data) ? data : Object.values(data);
-                        } else {
-                            this.state.users = [];
-                        }
-                        this._srv.users = JSON.stringify(this.state.users);
-                        if (this.state.page === 'siswa') {
-                            this.renderStudentList();
-                        }
-                        this.state.initialUsersLoaded = true;
-                        this.checkInitialLoadComplete();
-                    });
-                } else {
-                    // Siswa: hanya baca entry miliknya sendiri.
-                    // Tandai loaded segera agar layar loading tidak menunggu.
-                    if (userData) {
-                        this.state.users = [userData];
-                        this._srv.users = JSON.stringify(this.state.users);
+                database.ref('users').on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        this.state.users = Array.isArray(data) ? data : Object.values(data);
+                    } else {
+                        this.state.users = [];
                     }
+                    this._srv.users = JSON.stringify(this.state.users);
+                    
+                    if (!this.state.sessionChecked) {
+                        this.checkSession();
+                        this.state.sessionChecked = true;
+                        this.bukaDariHash();
+                    }
+                    
+                    if (this.state.page === 'siswa') {
+                        this.renderStudentList();
+                    }
+
                     this.state.initialUsersLoaded = true;
                     this.checkInitialLoadComplete();
-                }
+                });
+
+                // Progres TIDAK lagi didengarkan dari root: lihat watchProgress() (dipanggil di setRole).
+
+                database.ref('.info/serverTimeOffset').on('value', (snapshot) => {
+                    this.state.serverOffset = snapshot.val() || 0;
+                });
+                // Segarkan dashboard siswa otomatis saat ada modul yang baru terkunci karena deadline.
+                setInterval(() => {
+                    if (this.state.role !== 'student') return;
+                    const sig = this.state.courses.filter(c => this.isLockedForCurrentUser(c) || this.isNotStarted(c)).map(c => c.id).join(',');
+                    if (this.state.lockSig !== undefined && this.state.lockSig !== sig) {
+                        this.renderCourses();
+                        this.updateStudentProgressBanner();
+                    }
+                    this.state.lockSig = sig;
+                }, 60000);
 
                 database.ref('announcements').on('value', (snapshot) => {
                     const data = snapshot.val();
@@ -232,25 +183,9 @@ state: {
                     }
                 });
 
-                // Segarkan dashboard siswa otomatis saat ada modul yang baru terkunci karena deadline.
-                setInterval(() => {
-                    if (this.state.role !== 'student') return;
-                    const sig = this.state.courses.filter(c => this.isLockedForCurrentUser(c) || this.isNotStarted(c)).map(c => c.id).join(',');
-                    if (this.state.lockSig !== undefined && this.state.lockSig !== sig) {
-                        this.renderCourses();
-                        this.updateStudentProgressBanner();
-                    }
-                    this.state.lockSig = sig;
-                }, 60000);
-            },
-
-            // Lepas semua listener RTDB saat logout.
-            lepasListener() {
-                if (!this._listenersOn) return;
-                this._listenersOn = false;
-                ['courses', 'quizzes', 'users', 'announcements', 'discussions', 'gradeArchive'].forEach(n => {
-                    database.ref(n).off();
-                });
+                // Jaga-jaga: kalau koneksi ke Firebase lambat/gagal, jangan biarkan layar
+                // loading tertahan selamanya - paksa sembunyi setelah 8 detik.
+                setTimeout(() => this.hideLoadingScreen(), 8000);
             },
 
             checkInitialLoadComplete() {
@@ -274,10 +209,30 @@ state: {
                 setTimeout(() => el.remove(), 500);
             },
 
+            checkSession() {
+                const sessionUser = sessionStorage.getItem('mathedu_session');
+                if (sessionUser) {
+                    const parsedSession = JSON.parse(sessionUser);
+                    if (parsedSession.role === 'admin') {
+                        this.setRole('admin', { nama: 'Guru (Admin)', initial: 'A' });
+                    } else {
+                        const user = this.state.users.find(u => u.nisn === parsedSession.nisn);
+                        if (user) {
+                            this.setRole('student', user);
+                            this.enforcePasswordChange();
+                        } else {
+                            this.logout(); 
+                        }
+                    }
+                }
+            },
+
             saveCoursesToStorage() {
                 this.patchList('courses', this.state.courses).catch(() => this.showToast('Gagal menyimpan modul ke Cloud. Muat ulang halaman lalu coba lagi.', true));
             },
 
+            // 🗂️ Mencatat file rangkuman/tugas siswa ke dalam data modul, supaya guru
+            // bisa melihatnya lagi lewat "Rekap Tugas Modul" tanpa buka Drive manual.
             saveSubmissionRecord(courseId, type, fileName, fileUrl, fileId) {
                 if (!this.state.currentUser) return;
                 const nisn = this.state.currentUser.nisn;
@@ -292,10 +247,12 @@ state: {
                     fileId: fileId || null,
                     submittedAt: new Date().toISOString()
                 };
+                // Tulis hanya cabang milik siswa ini (bukan seluruh daftar modul) supaya tidak menimpa data siswa lain.
                 const course = this.state.courses[courseIndex];
                 this.setCourseProp(course, 'submissions/' + nisn + '/' + type, course.submissions[nisn][type]);
             },
 
+            // Tambahkan NISN ke daftar tuntas secara aman (transaksi), tanpa menulis ulang seluruh modul.
             async addCompletedBy(course, nisn) {
                 const idx = this.state.courses.findIndex(c => c.id === course.id);
                 try {
@@ -308,7 +265,7 @@ state: {
                         return a;
                     });
                 } catch (e) {
-                    this.saveCoursesToStorage();
+                    this.saveCoursesToStorage();   // cadangan: perilaku lama
                 }
             },
 
@@ -316,6 +273,8 @@ state: {
                 this.patchList('users', this.state.users).catch(() => this.showToast('Gagal menyimpan data siswa ke Cloud. Muat ulang halaman lalu coba lagi.', true));
             },
 
+            // Fase 1: hanya tulis item yang berubah (multi-path update), bukan set() seluruh array.
+            // Perubahan guru/tab lain pada item yang tidak kita sentuh tetap aman.
             _srv: {},
             patchList(node, list) {
                 const old = JSON.parse(this._srv[node] || '[]'), clean = JSON.parse(JSON.stringify(list || []));
@@ -330,6 +289,7 @@ state: {
                 return database.ref(node).update(patch);
             },
 
+            // Siswa hanya mendengarkan progres miliknya; guru mendengarkan semua.
             watchProgress() {
                 if (this._progRef) { this._progRef.off(); this._progRef = null; }
                 const role = this.state.role, u = this.state.currentUser;

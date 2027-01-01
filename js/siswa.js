@@ -15,28 +15,6 @@ async addStudent() {
                 this.state.users.push({ nisn: nisn, nama: nama, kelas: kelas, password: hashedPassword });
                 this.saveUsersToStorage();
                 document.getElementById('form-add-student').reset();
-
-                // 🔐 Buat akun Firebase Auth siswa baru dengan password default 123456.
-                // Jika gagal (mis. tidak ada koneksi), tidak masalah — akun Auth akan
-                // dibuat otomatis saat siswa pertama kali login.
-                try {
-                    await firebase.auth().createUserWithEmailAndPassword(nisn + '@mathedu.siswa', '123456');
-                    // Kembali ke sesi admin setelah membuat akun siswa.
-                    await firebase.auth().signOut();
-                    if (this.adminEmail && this._adminPassTemp) {
-                        await firebase.auth().signInWithEmailAndPassword(this.adminEmail, this._adminPassTemp);
-                    }
-                } catch (e) {
-                    // auth/email-already-in-use berarti akun sudah ada — tidak perlu dibuat ulang.
-                    if (e.code !== 'auth/email-already-in-use') {
-                        console.warn('Firebase Auth createUser gagal (akan dicoba saat siswa pertama login):', e.message);
-                    }
-                    // Jika signOut/signIn gagal, paksa reload agar guru tidak terjebak di sesi siswa.
-                    if (!firebase.auth().currentUser || firebase.auth().currentUser.uid !== (await database.ref('admin_uid').once('value')).val()) {
-                        window.location.reload();
-                    }
-                }
-
                 this.showToast('Siswa berhasil ditambahkan');
             },
 
@@ -52,7 +30,7 @@ async addStudent() {
                         const firstSheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[firstSheetName];
                         const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-
+                        
                         let addedCount = 0; let updatedCount = 0; let unchangedCount = 0;
                         const hashedDefaultPassword = await this.hashPassword('123456');
 
@@ -71,7 +49,8 @@ async addStudent() {
                                         addedCount++;
                                     } else {
                                         // NISN sudah terdaftar - perbarui nama/kelasnya (mis. naik kelas/pindah jurusan)
-                                        // Password & seluruh riwayat nilai TIDAK disentuh.
+                                        // alih-alih dilewati begitu saja. Password & seluruh riwayat nilai TIDAK disentuh,
+                                        // karena tetap terhubung lewat NISN yang sama.
                                         const existing = this.state.users[existingIndex];
                                         if (existing.nama !== nama || existing.kelas !== kelas) {
                                             existing.nama = nama;
@@ -94,8 +73,6 @@ async addStudent() {
                         if (updatedCount > 0) parts.push(`${updatedCount} siswa diperbarui`);
                         if (unchangedCount > 0) parts.push(`${unchangedCount} tidak berubah`);
                         this.showToast(parts.length > 0 ? parts.join(', ') + '.' : 'Tidak ada data valid ditemukan di file.', parts.length === 0);
-                        // Catatan: akun Firebase Auth untuk siswa yang diimpor via Excel akan
-                        // dibuat otomatis saat mereka pertama kali login (processLogin menanganinya).
                     } catch (error) {
                         this.showToast('Gagal membaca file.', true);
                     } finally {
@@ -156,19 +133,6 @@ async addStudent() {
                 const hash = await this.hashPassword(p1);
                 this.state.users[userIndex].password = hash;
                 await this.saveUserField(nisn, 'password', hash);
-
-                // 🔐 Sinkronkan password baru ke Firebase Auth.
-                const currentUser = firebase.auth().currentUser;
-                if (currentUser) {
-                    try {
-                        await currentUser.updatePassword(p1);
-                    } catch (e) {
-                        // Jika token kadaluarsa, Auth butuh re-auth — tidak kritis,
-                        // sinkronisasi akan terjadi otomatis saat login berikutnya.
-                        console.warn('Auth updatePassword gagal (akan sinkron saat login berikutnya):', e.message);
-                    }
-                }
-
                 this.state.forcePw = false;
                 this.showToast('Password berhasil diubah!');
                 this.closeModals();
