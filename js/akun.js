@@ -6,9 +6,6 @@ async hashPassword(password) {
                 return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
             },
 
-            // 🗑️ Menghapus satu atau beberapa file dari Google Drive lewat Apps Script.
-            // File dipindah ke Trash (bisa dipulihkan 30 hari), bukan dihapus permanen langsung.
-            // Dipakai saat guru menghapus submission/siswa/modul supaya file tidak menumpuk di Drive.
             async deleteFilesFromDrive(fileIds) {
                 const validIds = (fileIds || []).filter(id => !!id);
                 if (validIds.length === 0) return;
@@ -20,14 +17,10 @@ async hashPassword(password) {
                         body: JSON.stringify({ action: 'deleteFiles', fileIds: validIds })
                     });
                 } catch (err) {
-                    // Kalau gagal terhubung, jangan hentikan proses hapus data di LMS -
-                    // filenya mungkin tertinggal di Drive, tapi record di LMS tetap perlu bersih.
                     console.log('Gagal menghapus file di Drive:', err);
                 }
             },
 
-            // Fallback untuk submission lama yang belum menyimpan fileId secara eksplisit -
-            // ambil ID-nya dari URL Drive (format .../d/FILE_ID/... atau ?id=FILE_ID).
             extractDriveFileId(url) {
                 if (!url) return null;
                 const m1 = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
@@ -112,7 +105,7 @@ async hashPassword(password) {
                 } else {
                     authGuest.classList.add('hidden');
                     authUser.classList.remove('hidden');
-                    
+
                     document.getElementById('user-name').innerText = userData.nama;
                     document.getElementById('user-role').innerText = role === 'admin' ? 'Administrator' : 'Siswa';
                     document.getElementById('user-initial').innerText = role === 'admin' ? userData.initial : userData.nama.charAt(0).toUpperCase();
@@ -124,7 +117,7 @@ async hashPassword(password) {
                         adminControls.classList.add('hidden');
                     }
                 }
-                
+
                 this.renderCourses();
                 this.renderQuizzes();
                 if (!document.getElementById('view-learning').classList.contains('hidden')) {
@@ -132,7 +125,6 @@ async hashPassword(password) {
                 }
             },
 
-            //... (Fungsi Manage Student tetap sama) ...
             openManageStudentsModal() {
                 return this.goPage('siswa');
             },
@@ -140,7 +132,6 @@ async hashPassword(password) {
                 this.renderStudentList();
             },
 
-            // ---- Loading bertema grafik trigonometri ----
             animMini() {
                 return '<svg viewBox="0 0 200 80" class="w-28 h-12 mx-auto"><line x1="5" y1="40" x2="195" y2="40" stroke="#cbd5e1" stroke-width="1"/><line x1="10" y1="5" x2="10" y2="75" stroke="#cbd5e1" stroke-width="1"/><path class="mt-kurva" pathLength="100" d="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><circle r="5" fill="#f97316"><animateMotion dur="1.8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.7;1" path="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40"/></circle></svg>';
             },
@@ -148,7 +139,6 @@ async hashPassword(password) {
                 this._loadingN = (this._loadingN || 0) + 1;
                 document.getElementById('loading-pesan').innerText = pesan || 'Memproses...';
                 if (this._loadingN === 1) {
-                    // tampil setelah 150 ms agar proses yang sangat cepat tidak berkedip
                     this._loadingTimer = setTimeout(() => document.getElementById('loading-overlay').classList.remove('hidden'), 150);
                 }
             },

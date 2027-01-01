@@ -30,7 +30,7 @@ async addStudent() {
                         const firstSheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[firstSheetName];
                         const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-                        
+
                         let addedCount = 0; let updatedCount = 0; let unchangedCount = 0;
                         const hashedDefaultPassword = await this.hashPassword('123456');
 

@@ -13,7 +13,7 @@
 
             // Pindah halaman di dalam kerangka. silent = jangan keluar dari tampilan belajar/kuis.
             goPage(page, silent) {
-                const pages = ['home', 'modul', 'kuis', 'pengumuman', 'jadwal', 'presensi', 'jurnal', 'siswa', 'rekap', 'nilai', 'editor-modul'];
+                const pages = ['home', 'modul', 'kuis', 'pengumuman', 'jadwal', 'presensi', 'jurnal', 'siswa', 'rekap', 'nilai', 'editor-modul', 'linimasa'];
                 const teacherPages = ['siswa', 'rekap', 'nilai', 'jurnal', 'editor-modul'];
                 if (teacherPages.includes(page) && this.state.role !== 'admin') page = 'home';
                 if (this.state.page === 'nilai' && page !== 'nilai' && this.state.gradesDirty && this.state.role === 'admin') {
@@ -48,6 +48,7 @@
                 if (page === 'siswa') this.prepareStudentsPage();
                 if (page === 'rekap') this.prepareReportsPage();
                 if (page === 'jurnal') this.renderJurnal();
+                if (page === 'linimasa') this.renderLinimasa();
                 document.getElementById('lms-main').classList.toggle('lms-wide', teacherPages.includes(page));
                 this.renderSidebar();
                 this.toggleSidebar(false);
@@ -66,14 +67,15 @@
                 const presensi = { page: 'presensi', icon: 'square-check', label: 'Presensi' };
                 const kehadiran = { page: 'presensi', icon: 'square-check', label: 'Kehadiran' };
                 const jurnal = { page: 'jurnal', icon: 'book-bookmark', label: 'Jurnal Mengajar' };
+                const linimasa = { page: 'linimasa', icon: 'timeline', label: 'Linimasa Semester' };
                 const siswa = { page: 'siswa', icon: 'users', label: 'Kelola Siswa' };
                 const rekap = { page: 'rekap', icon: 'chart-column', label: 'Rekap Tugas' };
                 const nilai = { page: 'nilai', icon: 'table-list', label: 'Buku Nilai' };
                 let groups;
                 if (role === 'admin') {
-                    groups = [['Pembelajaran', [home, modul, kuis]], ['Akademik', [jadwal, presensi, jurnal, nilai]], ['Administrasi', [siswa, rekap, pengumuman]]];
+                    groups = [['Pembelajaran', [home, modul, kuis, linimasa]], ['Akademik', [jadwal, presensi, jurnal, nilai]], ['Administrasi', [siswa, rekap, pengumuman]]];
                 } else if (role === 'student') {
-                    groups = [['Pembelajaran', [home, modul, kuis]], ['Kelasku', [jadwal, kehadiran, pengumuman]]];
+                    groups = [['Pembelajaran', [home, modul, kuis, linimasa]], ['Kelasku', [jadwal, kehadiran, pengumuman]]];
                 } else {
                     groups = [['', [home, modul, kuis]]];
                 }

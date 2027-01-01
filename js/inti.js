@@ -10,7 +10,7 @@
             messagingSenderId: "511812933483",
             appId: "1:511812933483:web:7486713c9dc2d83b6d1e2e"
         };
-        
+
         firebase.initializeApp(firebaseConfig);
         const database = firebase.database();
 
@@ -25,12 +25,12 @@
 state: {
                 role: 'guest',
                 currentUser: null,
-                users: [], 
+                users: [],
                 courses: [],
                 activeCourseId: null,
                 activeStep: 1,
                 editingCourseId: null,
-                tempAttachment: null, 
+                tempAttachment: null,
                 tempVQ: [],
                 reviewNav: false,
                 lastKind: null,
@@ -118,13 +118,13 @@ state: {
                         this.state.users = [];
                     }
                     this._srv.users = JSON.stringify(this.state.users);
-                    
+
                     if (!this.state.sessionChecked) {
                         this.checkSession();
                         this.state.sessionChecked = true;
                         this.bukaDariHash();
                     }
-                    
+
                     if (this.state.page === 'siswa') {
                         this.renderStudentList();
                     }
@@ -221,7 +221,7 @@ state: {
                             this.setRole('student', user);
                             this.enforcePasswordChange();
                         } else {
-                            this.logout(); 
+                            this.logout();
                         }
                     }
                 }
@@ -231,8 +231,6 @@ state: {
                 this.patchList('courses', this.state.courses).catch(() => this.showToast('Gagal menyimpan modul ke Cloud. Muat ulang halaman lalu coba lagi.', true));
             },
 
-            // 🗂️ Mencatat file rangkuman/tugas siswa ke dalam data modul, supaya guru
-            // bisa melihatnya lagi lewat "Rekap Tugas Modul" tanpa buka Drive manual.
             saveSubmissionRecord(courseId, type, fileName, fileUrl, fileId) {
                 if (!this.state.currentUser) return;
                 const nisn = this.state.currentUser.nisn;
@@ -247,12 +245,10 @@ state: {
                     fileId: fileId || null,
                     submittedAt: new Date().toISOString()
                 };
-                // Tulis hanya cabang milik siswa ini (bukan seluruh daftar modul) supaya tidak menimpa data siswa lain.
                 const course = this.state.courses[courseIndex];
                 this.setCourseProp(course, 'submissions/' + nisn + '/' + type, course.submissions[nisn][type]);
             },
 
-            // Tambahkan NISN ke daftar tuntas secara aman (transaksi), tanpa menulis ulang seluruh modul.
             async addCompletedBy(course, nisn) {
                 const idx = this.state.courses.findIndex(c => c.id === course.id);
                 try {
@@ -274,7 +270,6 @@ state: {
             },
 
             // Fase 1: hanya tulis item yang berubah (multi-path update), bukan set() seluruh array.
-            // Perubahan guru/tab lain pada item yang tidak kita sentuh tetap aman.
             _srv: {},
             patchList(node, list) {
                 const old = JSON.parse(this._srv[node] || '[]'), clean = JSON.parse(JSON.stringify(list || []));
@@ -289,7 +284,6 @@ state: {
                 return database.ref(node).update(patch);
             },
 
-            // Siswa hanya mendengarkan progres miliknya; guru mendengarkan semua.
             watchProgress() {
                 if (this._progRef) { this._progRef.off(); this._progRef = null; }
                 const role = this.state.role, u = this.state.currentUser;
