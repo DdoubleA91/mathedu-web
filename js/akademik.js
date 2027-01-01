@@ -385,8 +385,6 @@
                 const rec = att[tgl], siswa = this.siswaKelas(kelas), status = {};
                 siswa.forEach(u => { status[u.nisn] = rec ? ((rec.status || {})[u.nisn] || '') : 'H'; });   // pertemuan baru: semua Hadir, guru tinggal menandai yang tidak hadir
                 this.state.presDraft = { kelas, tgl, tahun, siswa, status, ada: !!rec };
-                document.getElementById('pres-jenis').value = rec ? (rec.jenis || 'Tatap muka') : 'Tatap muka';
-                document.getElementById('pres-topik').value = rec ? (rec.topik || '') : '';
                 this.presRenderList();
             },
             presRenderList() {
@@ -430,8 +428,6 @@
                 d.siswa.forEach(u => { if (d.status[u.nisn]) status[u.nisn] = d.status[u.nisn]; else delete status[u.nisn]; });
                 if (!Object.keys(status).length) { this.showToast('Belum ada siswa yang diberi status.', true); return; }
                 const rec = {
-                    jenis: document.getElementById('pres-jenis').value,
-                    topik: document.getElementById('pres-topik').value.trim().slice(0, 120),
                     status, updatedAt: new Date().toISOString()
                 };
                 this.mulaiLoading('Menyimpan absen...');
