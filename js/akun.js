@@ -48,60 +48,9 @@ async hashPassword(password) {
 
             openLoginPopup(tab) {
                 document.getElementById('login-form').reset();
-                const fg = document.getElementById('login-form-guru');
-                const fa = document.getElementById('login-form-admin');
-                if (fg) fg.reset();
-                if (fa) fa.reset();
                 document.getElementById('modal-login').classList.remove('hidden');
-                this.switchLoginTab(tab || 'siswa');
-            },
-
-            switchLoginTab(tab) {
-                const tabs = ['siswa', 'guru', 'admin'];
-                tabs.forEach(t => {
-                    const btn = document.getElementById('login-tab-' + t);
-                    const panel = document.getElementById('login-panel-' + t);
-                    const active = t === tab;
-                    if (btn) {
-                        btn.classList.toggle('text-brand-blue', active);
-                        btn.classList.toggle('border-brand-blue', active);
-                        btn.classList.toggle('text-gray-400', !active);
-                        btn.classList.toggle('border-transparent', !active);
-                    }
-                    if (panel) panel.classList.toggle('hidden', !active);
-                });
-                // Fokus input pertama
-                const firstInput = document.querySelector('#login-panel-' + tab + ' input');
+                const firstInput = document.querySelector('#modal-login input');
                 if (firstInput) setTimeout(() => firstInput.focus(), 50);
-            },
-
-            async processLoginGuru() {
-                const user = document.getElementById('login-guru-user').value.trim();
-                const pass = document.getElementById('login-guru-pass').value;
-                // Guru memakai kredensial yang sama dengan admin — username & password
-                if (user === this.adminCreds.username && (await this.hashPassword(pass)) === this.adminCreds.passwordHash) {
-                    this.setRole('admin', { nama: 'Bpk. Dody (Guru)', initial: 'D' });
-                    sessionStorage.setItem('mathedu_session', JSON.stringify({ role: 'admin', nisn: user }));
-                    this.closeModals();
-                    this.showToast('Berhasil login sebagai Guru');
-                    this.ujianLoginSenyap(pass);
-                    return;
-                }
-                this.showToast('Username atau password salah!', true);
-            },
-
-            async processLoginAdmin() {
-                const user = document.getElementById('login-admin-user').value.trim();
-                const pass = document.getElementById('login-admin-pass').value;
-                if (user === this.adminCreds.username && (await this.hashPassword(pass)) === this.adminCreds.passwordHash) {
-                    this.setRole('admin', { nama: 'Bpk. Dody (Guru)', initial: 'D' });
-                    sessionStorage.setItem('mathedu_session', JSON.stringify({ role: 'admin', nisn: user }));
-                    this.closeModals();
-                    this.showToast('Berhasil login sebagai Admin');
-                    this.ujianLoginSenyap(pass);
-                    return;
-                }
-                this.showToast('Username atau password salah!', true);
             },
 
             async processLogin() {

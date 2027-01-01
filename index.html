@@ -1320,7 +1320,7 @@
     </div>
 
     <!-- Modal Login, Students, Course, Password, Confirm (TIDAK ADA PERUBAHAN) -->
-    <!-- MODAL: Login (popup baru dengan 3 tab) -->
+    <!-- MODAL: Login -->
     <div id="modal-login" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center fade-in px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
             <!-- Logo header -->
@@ -1332,66 +1332,23 @@
                 </div>
                 <button onclick="app.closeModals()" class="ml-auto text-gray-300 hover:text-gray-500 transition text-lg"><i class="fa-solid fa-times"></i></button>
             </div>
-            <!-- Tab bar -->
-            <div class="flex border-b border-gray-100" role="tablist">
-                <button id="login-tab-siswa" role="tab" onclick="app.switchLoginTab('siswa')" class="flex-1 py-3 text-sm font-medium text-brand-blue border-b-2 border-brand-blue transition">Siswa</button>
-                <button id="login-tab-guru" role="tab" onclick="app.switchLoginTab('guru')" class="flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent hover:text-gray-600 transition">Guru</button>
-                <button id="login-tab-admin" role="tab" onclick="app.switchLoginTab('admin')" class="flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent hover:text-gray-600 transition">Admin</button>
-            </div>
             <!-- Form body -->
             <div class="px-6 py-5">
-                <!-- Panel Siswa -->
-                <div id="login-panel-siswa">
-                    <form id="login-form" onsubmit="event.preventDefault(); app.processLogin();">
-                        <div class="mb-4">
-                            <label class="block text-xs font-medium text-gray-600 mb-1.5">NISN</label>
-                            <input type="text" id="login-nisn" required inputmode="numeric" placeholder="Masukkan NISN kamu" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
-                        </div>
-                        <div class="mb-5">
-                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Password</label>
-                            <input type="password" id="login-password" required placeholder="Password kamu" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
-                        </div>
-                        <button type="submit" class="w-full bg-brand-blue text-white font-bold py-2.5 rounded-xl hover:bg-blue-800 transition text-sm"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk</button>
-                        <div class="text-center mt-3 space-y-1">
-                            <div><button type="button" onclick="app.openNisnLookup()" class="text-xs text-brand-blue underline"><i class="fa-solid fa-magnifying-glass mr-1"></i>Lupa NISN?</button></div>
-                            <div><button type="button" onclick="app.closeModals(); Semi.buka()" class="text-xs text-indigo-600 underline">Ujian Semi-offline</button></div>
-                        </div>
-                    </form>
-                </div>
-                <!-- Panel Guru -->
-                <div id="login-panel-guru" class="hidden">
-                    <form id="login-form-guru" onsubmit="event.preventDefault(); app.processLoginGuru();">
-                        <div class="mb-3 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 text-xs text-gray-600">
-                            <i class="fa-solid fa-circle-info text-brand-blue mr-1"></i> Masuk dengan username dan password yang diberikan oleh Admin.
-                        </div>
-                        <div class="mb-4">
-                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Username</label>
-                            <input type="text" id="login-guru-user" required placeholder="Username guru" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
-                        </div>
-                        <div class="mb-5">
-                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Password</label>
-                            <input type="password" id="login-guru-pass" required placeholder="Password" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
-                        </div>
-                        <button type="submit" class="w-full bg-brand-blue text-white font-bold py-2.5 rounded-xl hover:bg-blue-800 transition text-sm"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk sebagai Guru</button>
-                    </form>
-                </div>
-                <!-- Panel Admin -->
-                <div id="login-panel-admin" class="hidden">
-                    <form id="login-form-admin" onsubmit="event.preventDefault(); app.processLoginAdmin();">
-                        <div class="mb-3 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 text-xs text-gray-600">
-                            <i class="fa-solid fa-shield-halved text-amber-600 mr-1"></i> Halaman ini untuk administrator sistem saja.
-                        </div>
-                        <div class="mb-4">
-                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Username Admin</label>
-                            <input type="text" id="login-admin-user" required placeholder="Username admin" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
-                        </div>
-                        <div class="mb-5">
-                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Password</label>
-                            <input type="password" id="login-admin-pass" required placeholder="Password admin" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
-                        </div>
-                        <button type="submit" class="w-full bg-brand-blue text-white font-bold py-2.5 rounded-xl hover:bg-blue-800 transition text-sm"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk sebagai Admin</button>
-                    </form>
-                </div>
+                <form id="login-form" onsubmit="event.preventDefault(); app.processLogin();">
+                    <div class="mb-4">
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">NISN / Username</label>
+                        <input type="text" id="login-nisn" required inputmode="numeric" placeholder="Masukkan NISN kamu" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
+                    </div>
+                    <div class="mb-5">
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">Password</label>
+                        <input type="password" id="login-password" required placeholder="Password kamu" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
+                    </div>
+                    <button type="submit" class="w-full bg-brand-blue text-white font-bold py-2.5 rounded-xl hover:bg-blue-800 transition text-sm"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk</button>
+                    <div class="text-center mt-3 space-y-1">
+                        <div><button type="button" onclick="app.openNisnLookup()" class="text-xs text-brand-blue underline"><i class="fa-solid fa-magnifying-glass mr-1"></i>Lupa NISN?</button></div>
+                        <div><button type="button" onclick="app.closeModals(); Semi.buka()" class="text-xs text-indigo-600 underline">Ujian Semi-offline</button></div>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -1677,7 +1634,7 @@
     </div>
 
     <script src="js/inti.js?v=fase4-aktif-v2"></script>
-    <script src="js/akun.js?v=fase4-aktif-v3"></script>
+    <script src="js/akun.js?v=fase4-aktif-v4"></script>
     <script src="js/ujian.js?v=fase4-aktif-v1"></script>
     <script src="js/nilai.js?v=fase4-aktif-v1"></script>
     <script src="js/komunikasi.js?v=fase4-aktif-v1"></script>
