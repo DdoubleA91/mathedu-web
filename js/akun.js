@@ -164,16 +164,14 @@ async hashPassword(password) {
 
                 // Sidebar: sembunyikan saat guest, tampilkan saat login
                 const sidebar = document.getElementById('sidebar');
-                const mainArea = document.getElementById('lms-main') ? document.getElementById('lms-main').parentElement : null;
+                const mainWrap = document.querySelector('.lg\\:pl-64');
                 if (sidebar) {
                     if (role === 'guest') {
-                        sidebar.classList.add('lg:hidden');
-                        sidebar.classList.remove('lg:translate-x-0');
-                        if (mainArea) mainArea.classList.remove('lg:pl-64');
+                        sidebar.style.display = 'none';
+                        document.querySelectorAll('.lg\\:pl-64').forEach(el => el.style.paddingLeft = '0');
                     } else {
-                        sidebar.classList.remove('lg:hidden');
-                        sidebar.classList.add('lg:translate-x-0');
-                        if (mainArea) mainArea.classList.add('lg:pl-64');
+                        sidebar.style.display = '';
+                        document.querySelectorAll('.lg\\:pl-64').forEach(el => el.style.paddingLeft = '');
                     }
                 }
 
