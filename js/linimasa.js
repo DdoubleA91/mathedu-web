@@ -199,8 +199,10 @@ Object.assign(app, {
         if (e.kegiatan) kegiatanHtml += `<p class="text-xs text-gray-600 mt-1"><span class="font-semibold text-gray-700">Kegiatan:</span> ${esc(e.kegiatan)}</p>`;
         if (e.catatan)  kegiatanHtml += `<p class="text-xs text-gray-500 mt-0.5 italic"><span class="font-semibold not-italic text-gray-600">Catatan:</span> ${esc(e.catatan)}</p>`;
 
-        // ── Tujuan Pembelajaran ────────────────────────────────────────────────
-        const tpHtml = (e.materi && !batalRow)
+        // ── Tujuan Pembelajaran & Materi ───────────────────────────────────────
+        const tpHtml = (e.tp && !batalRow)
+            ? `<p class="text-xs font-semibold text-indigo-700 mt-1"><i class="fa-solid fa-bullseye mr-1"></i>TP: <span class="font-normal text-gray-700">${esc(e.tp)}</span></p>` : '';
+        const materiHtml = (e.materi && !batalRow)
             ? `<p class="text-sm text-gray-700 leading-relaxed mt-1">${esc(e.materi)}</p>` : '';
 
         // ── Ikon titik timeline ────────────────────────────────────────────────
@@ -229,6 +231,7 @@ Object.assign(app, {
                 </div>
                 ${e.mapel ? `<p class="text-[11px] text-gray-500 mt-0.5"><i class="fa-solid fa-book-open mr-1"></i>${esc(e.mapel)}</p>` : ''}
                 ${tpHtml}
+                ${materiHtml}
                 ${kegiatanHtml}
                 ${hadirHtml}
                 ${aktifHtml}
@@ -403,7 +406,7 @@ Object.assign(app, {
                 <div class="w-0.5 h-2 bg-gray-200"></div>
                 <div class="bg-white border border-gray-200 rounded-xl p-2 w-full text-center shadow-sm">
                     <p class="text-[10px] font-bold text-gray-500">${esc(this.lmTglSingkat(e.tgl))}</p>
-                    <p class="text-[11px] font-semibold text-gray-700 leading-tight line-clamp-2">${batal?'<span class="text-orange-500">Batal</span>':esc((e.materi||'').substring(0,24)+((e.materi||'').length>24?'…':''))}</p>
+                    <p class="text-[11px] font-semibold text-gray-700 leading-tight line-clamp-2">${batal?'<span class="text-orange-500">Batal</span>':esc((e.materi||e.tp||'').substring(0,24)+((e.materi||e.tp||'').length>24?'…':''))}</p>
                     ${extra}
                 </div>
             </div>`;

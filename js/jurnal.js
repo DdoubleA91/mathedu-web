@@ -310,7 +310,7 @@ Object.assign(app, {
     jrSimpan() {
         const f = this.state.jr || { alasan: {} }, g = id => this.jrEl(id);
         const kelas = g('jr-kelas').value, mapel = g('jr-mapel').value, tgl = g('jr-tgl').value, jam = g('jr-jam').value.trim();
-        const terlaksana = !g('jr-batal').checked, materi = g('jr-materi').value.trim(), jp = Number(g('jr-jp').value) || 0;
+        const terlaksana = !g('jr-batal').checked, materi = g('jr-materi').value.trim(), tp = g('jr-tp').value.trim(), jp = Number(g('jr-jp').value) || 0;
         if (!kelas) { this.showToast('Pilih kelas dulu.', true); return; }
         if (!mapel || mapel === '__baru') { this.showToast('Pilih mata pelajaran.', true); return; }
         if (!tgl) { this.showToast('Isi tanggal.', true); return; }
@@ -319,7 +319,8 @@ Object.assign(app, {
         if (terlaksana) {
             if (!jam) { this.showToast('Isi "Jam ke-" (contoh: 1-2).', true); return; }
             if (jp < 1) { this.showToast('Isi jumlah JP (minimal 1).', true); return; }
-            if (!materi) { this.showToast('Isi Tujuan Pembelajaran / Materi.', true); return; }
+            if (!tp) { this.showToast('Isi Tujuan Pembelajaran (TP).', true); return; }
+            if (!materi) { this.showToast('Isi Materi / Topik.', true); return; }
             const hr = g('jr-hadir').value;
             if (hr === '') { this.showToast('Isi jumlah siswa yang hadir.', true); return; }
             hadir = Number(hr); total = Number(f.total) || 0;
@@ -332,7 +333,7 @@ Object.assign(app, {
         if (terlaksana) (f.absen || []).forEach(a => { absen[a.nisn] = { n: a.n, st: a.st, a: String((f.alasan || {})[a.nisn] || '').trim().substring(0, 80) }; });
         const entry = {
             tgl, kelas, mapel, semester: this.periodNow().semester, jam: terlaksana ? jam : (jam || ''), jp: terlaksana ? jp : 0,
-            jenis: g('jr-jenis').value, terlaksana, materi, kegiatan: g('jr-kegiatan').value.trim(), catatan: g('jr-catatan').value.trim(),
+            jenis: g('jr-jenis').value, terlaksana, tp, materi, kegiatan: g('jr-kegiatan').value.trim(), catatan: g('jr-catatan').value.trim(),
             tindak: g('jr-tindak').value.trim(), hadir, total, absen
         };
         const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
@@ -373,7 +374,7 @@ Object.assign(app, {
     },
     jrKosongkan() {
         this.state.jrEditId = null;
-        ['jr-materi', 'jr-kegiatan', 'jr-catatan', 'jr-tindak'].forEach(id => { this.jrEl(id).value = ''; });
+        ['jr-tp', 'jr-materi', 'jr-kegiatan', 'jr-catatan', 'jr-tindak'].forEach(id => { this.jrEl(id).value = ''; });
         this.jrEl('jr-batal').checked = false;
         this.jrToggleBatal();
         this.jrEl('jr-simpan-label').innerText = 'Simpan Jurnal';
@@ -403,6 +404,7 @@ Object.assign(app, {
         this.jrEl('jr-jenis').value = e.jenis || this.JR_JENIS[0];
         this.jrEl('jr-batal').checked = e.terlaksana === false;
         this.jrToggleBatal();
+        this.jrEl('jr-tp').value = e.tp || '';
         this.jrEl('jr-materi').value = e.materi || '';
         this.jrEl('jr-kegiatan').value = e.kegiatan || '';
         this.jrEl('jr-catatan').value = e.catatan || '';
@@ -470,7 +472,7 @@ Object.assign(app, {
         if (!list.length) { tb.innerHTML = '<p class="text-center text-sm text-gray-400 py-8">Belum ada jurnal pada pilihan ini.</p>'; return; }
         tb.innerHTML = `<table class="w-full text-sm border-collapse min-w-[760px]"><thead class="bg-gray-100 text-gray-600 text-xs"><tr>
             <th class="border border-gray-200 px-2 py-2 w-10">No</th><th class="border border-gray-200 px-2 py-2">Tanggal</th><th class="border border-gray-200 px-2 py-2">Kelas</th><th class="border border-gray-200 px-2 py-2">Jam ke</th>
-            <th class="border border-gray-200 px-2 py-2 text-left">Tujuan Pembelajaran / Materi</th><th class="border border-gray-200 px-2 py-2">Hadir</th><th class="border border-gray-200 px-2 py-2 text-left">Keterangan</th><th class="border border-gray-200 px-2 py-2 w-20"></th></tr></thead><tbody>`
+            <th class="border border-gray-200 px-2 py-2 text-left">Tujuan Pembelajaran</th><th class="border border-gray-200 px-2 py-2 text-left">Materi / Topik</th><th class="border border-gray-200 px-2 py-2">Hadir</th><th class="border border-gray-200 px-2 py-2 text-left">Keterangan</th><th class="border border-gray-200 px-2 py-2 w-20"></th></tr></thead><tbody>`
             + list.map((e, i) => {
                 const batalRow = e.terlaksana === false;
                 const hadir = batalRow ? '—' : (Number(e.total) > 0 ? `${e.hadir}/${e.total}` : esc(e.hadir));
@@ -478,7 +480,8 @@ Object.assign(app, {
                     <td class="border border-gray-200 px-2 py-1.5 whitespace-nowrap">${esc(this.jrTglPendek(e.tgl))}</td>
                     <td class="border border-gray-200 px-2 py-1.5 text-center font-semibold">${esc(e.kelas)}<div class="text-[10px] font-normal text-gray-400">${esc(e.mapel)}</div></td>
                     <td class="border border-gray-200 px-2 py-1.5 text-center whitespace-nowrap">${esc(e.jam || '-')}</td>
-                    <td class="border border-gray-200 px-2 py-1.5">${batalRow ? '<span class="text-[10px] font-bold uppercase bg-orange-200 text-orange-800 px-1.5 py-0.5 rounded mr-1">Tidak terlaksana</span>' : ''}${esc(e.materi || '')}</td>
+                    <td class="border border-gray-200 px-2 py-1.5">${batalRow ? '<span class="text-[10px] font-bold uppercase bg-orange-200 text-orange-800 px-1.5 py-0.5 rounded mr-1">Tidak terlaksana</span>' : ''}${esc(e.tp || '')}</td>
+                    <td class="border border-gray-200 px-2 py-1.5">${esc(e.materi || '')}</td>
                     <td class="border border-gray-200 px-2 py-1.5 text-center whitespace-nowrap">${hadir}</td>
                     <td class="border border-gray-200 px-2 py-1.5 text-xs text-gray-600">${esc(this.jrKet(e))}</td>
                     <td class="border border-gray-200 px-1 py-1.5 text-center whitespace-nowrap"><button onclick="app.jrEdit('${e.id}')" title="Ubah" class="text-brand-blue hover:bg-blue-50 rounded p-1.5"><i class="fa-solid fa-pen"></i></button><button onclick="app.jrHapus('${e.id}')" title="Hapus" class="text-red-500 hover:bg-red-50 rounded p-1.5"><i class="fa-solid fa-trash"></i></button></td></tr>`;
@@ -497,9 +500,9 @@ Object.assign(app, {
         const { list, kelas, mapel } = this.jrFilter();
         if (!list.length) { this.showToast('Belum ada jurnal untuk diunduh.', true); return; }
         if (typeof XLSX === 'undefined') { this.showToast('Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.', true); return; }
-        const a1 = [['No', 'Tanggal', 'Hari', 'Kelas', 'Mata Pelajaran', 'Jam ke', 'JP', 'Jenis Pertemuan', 'Terlaksana', 'Tujuan Pembelajaran / Materi', 'Jumlah Hadir', 'Jumlah Siswa', 'Keterangan', 'Kegiatan / Metode', 'Tindak Lanjut']];
+        const a1 = [['No', 'Tanggal', 'Hari', 'Kelas', 'Mata Pelajaran', 'Jam ke', 'JP', 'Jenis Pertemuan', 'Terlaksana', 'Tujuan Pembelajaran', 'Materi / Topik', 'Jumlah Hadir', 'Jumlah Siswa', 'Keterangan', 'Kegiatan / Metode', 'Tindak Lanjut']];
         list.forEach((e, i) => a1.push([i + 1, this.jrTglNumerik(e.tgl), this.NAMA_HARI[this.hariDariTgl(e.tgl)], e.kelas, e.mapel, e.jam || '', Number(e.jp) || 0, e.jenis || '',
-            e.terlaksana === false ? 'Tidak' : 'Ya', e.materi || '', e.hadir === null || e.hadir === undefined ? '' : e.hadir, Number(e.total) || '', this.jrKet(e), e.kegiatan || '', e.tindak || '']));
+            e.terlaksana === false ? 'Tidak' : 'Ya', e.tp || '', e.materi || '', e.hadir === null || e.hadir === undefined ? '' : e.hadir, Number(e.total) || '', this.jrKet(e), e.kegiatan || '', e.tindak || '']));
         const a2 = [['Kelas', 'Mata Pelajaran', 'Pertemuan Terlaksana', 'Total JP', 'Tidak Terlaksana', 'Rata-rata Kehadiran (%)']];
         this.jrRingkas(list).forEach(r => a2.push([r.kelas, r.mapel, r.ok, r.jp, r.batal, r.total ? Math.round(r.hadir / r.total * 1000) / 10 : '']));
         const ws1 = XLSX.utils.aoa_to_sheet(a1), ws2 = XLSX.utils.aoa_to_sheet(a2);
@@ -516,11 +519,11 @@ Object.assign(app, {
         const semuaMapel = mapel === '__semua';
         const guru = this.jrNamaGuru();
         const sub = [semuaMapel ? 'Semua mata pelajaran' : mapel, kelas === '__semua' ? 'Semua kelas' : 'Kelas ' + kelas, `Semester ${p.semester} ${p.tahun}`, guru ? 'Guru: ' + guru : ''].filter(Boolean).join(' · ');
-        let h = `<table><thead><tr><th style="width:28px">No</th><th style="width:92px">Tanggal</th><th style="width:52px">Kelas</th>${semuaMapel ? '<th style="width:90px">Mata Pelajaran</th>' : ''}<th style="width:46px">Jam ke</th><th class="l">Tujuan Pembelajaran / Materi</th><th style="width:70px">Jumlah Kehadiran</th><th class="l" style="width:32%">Keterangan</th></tr></thead><tbody>`;
+        let h = `<table><thead><tr><th style="width:28px">No</th><th style="width:92px">Tanggal</th><th style="width:52px">Kelas</th>${semuaMapel ? '<th style="width:90px">Mata Pelajaran</th>' : ''}<th style="width:46px">Jam ke</th><th class="l">Tujuan Pembelajaran</th><th class="l">Materi / Topik</th><th style="width:70px">Jumlah Kehadiran</th><th class="l" style="width:28%">Keterangan</th></tr></thead><tbody>`;
         list.forEach((e, i) => {
             const batal = e.terlaksana === false;
             const hadir = batal ? '—' : (Number(e.total) > 0 ? `${e.hadir}/${e.total}` : esc(e.hadir));
-            h += `<tr><td>${i + 1}</td><td>${esc(this.jrTglPendek(e.tgl))}</td><td>${esc(e.kelas)}</td>${semuaMapel ? `<td>${esc(e.mapel)}</td>` : ''}<td>${esc(e.jam || '-')}</td><td class="l">${batal ? '<b>[Tidak terlaksana]</b> ' : ''}${esc(e.materi || '')}</td><td>${hadir}</td><td class="l">${esc(this.jrKet(e))}</td></tr>`;
+            h += `<tr><td>${i + 1}</td><td>${esc(this.jrTglPendek(e.tgl))}</td><td>${esc(e.kelas)}</td>${semuaMapel ? `<td>${esc(e.mapel)}</td>` : ''}<td>${esc(e.jam || '-')}</td><td class="l">${batal ? '<b>[Tidak terlaksana]</b> ' : ''}${esc(e.tp || '')}</td><td class="l">${esc(e.materi || '')}</td><td>${hadir}</td><td class="l">${esc(this.jrKet(e))}</td></tr>`;
         });
         h += '</tbody></table>';
         const ok = list.filter(e => e.terlaksana !== false);
